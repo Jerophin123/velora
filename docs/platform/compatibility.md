@@ -3,6 +3,7 @@
 | Platform | Minimum                        | State                                                                 |
 | -------- | ------------------------------ | --------------------------------------------------------------------- |
 | Windows  | Windows 10 with WebView2, x64  | Windows 11: built, packaged, tested. Windows 10: not tried            |
+| Windows on ARM | Windows 11, ARM64        | Installed, started and removed by CI. **Not used yet**                |
 | macOS    | 14, Apple silicon and Intel    | Built and started on Apple silicon by CI, Intel only built. **Not used yet** |
 | Linux    | WebKitGTK 4.1 and glibc 2.35   | Installed and started by CI on Ubuntu 22.04 and 24.04, Debian 12 and 13, and Fedora. **Not used yet** |
 
