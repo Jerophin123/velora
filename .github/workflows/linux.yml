@@ -1,7 +1,7 @@
 name: Linux
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
   pull_request:
 permissions:
   contents: read
@@ -19,14 +19,8 @@ jobs:
       - run: pnpm tauri build --bundles deb,rpm,appimage
       - name: Install the DEB and check that it starts
         run: |
-          sudo apt-get install -y ./target/release/bundle/deb/*.deb
-          export VELORA_DATA_DIR="$RUNNER_TEMP/profile"
-          status=0
-          timeout 20 xvfb-run -a velora || status=$?
-          # 124 means it was still running when the time ran out.
-          test "$status" -eq 124
-          test -f "$VELORA_DATA_DIR/velora.sqlite3"
-          grep -q 'application core started' "$VELORA_DATA_DIR"/logs/*
+          sudo apt-get install -y dbus imagemagick ./target/release/bundle/deb/*.deb
+          scripts/check-linux-start.sh velora
       - run: rpm -qlp target/release/bundle/rpm/*.rpm | grep -q /usr/bin/velora
       - uses: actions/upload-artifact@v7
         with:

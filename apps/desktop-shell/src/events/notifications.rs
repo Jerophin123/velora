@@ -21,7 +21,8 @@ pub(super) enum About {
     /// Something to look at in the window.
     Window,
     Messages,
-    Message(Box<MessageSummary>),
+    // Notifications can be answered only on Windows.
+    Message(#[cfg_attr(not(windows), allow(dead_code))] Box<MessageSummary>),
 }
 
 /// More messages than this at once become one notification.

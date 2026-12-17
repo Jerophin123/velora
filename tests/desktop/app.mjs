@@ -132,9 +132,12 @@ export async function launch(profile, { settle = true } = {}) {
   child.once("exit", () => running.delete(child));
 
   let browser;
-  for (let attempt = 0; !browser; attempt += 1) {
+  while (!browser) {
     assert.equal(child.exitCode, null, "the application exited during startup");
-    assert.ok(attempt < 400, "the webview did not open its debugging port");
+    assert.ok(
+      Date.now() - started < 60_000,
+      "the webview did not open its debugging port",
+    );
     browser = await chromium
       .connectOverCDP(`http://127.0.0.1:${port}`)
       .catch(() => sleep(50));

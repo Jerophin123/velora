@@ -1,0 +1,126 @@
+# Builds the packages of every system and tries those of Linux on several distributions.
+# A tag such as v0.1.0 also publishes them.
+name: Release
+on:
+  push:
+    branches: ["release/**"]
+    tags: ["v*"]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    name: Build for ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, runner: windows-2025, target: x86_64-pc-windows-msvc, bundles: "msi,nsis" }
+          - { name: macos-arm64, runner: macos-latest, target: aarch64-apple-darwin, bundles: "app,dmg" }
+          - { name: macos-x64, runner: macos-latest, target: x86_64-apple-darwin, bundles: "app,dmg" }
+          # The oldest supported Ubuntu, because packages need at least the glibc they were built with.
+          - { name: linux-x64, runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu, bundles: "deb,rpm,appimage" }
+          - { name: linux-arm64, runner: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, bundles: "deb,rpm,appimage" }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: rustup target add ${{ matrix.target }}
+      - run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      - name: Check the signature of the bundle
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --verbose=2 target/${{ matrix.target }}/release/bundle/macos/VELORA.app
+      - name: Check that the bundle starts
+        if: matrix.name == 'macos-arm64'
+        run: |
+          export VELORA_DATA_DIR="$RUNNER_TEMP/profile"
+          target/${{ matrix.target }}/release/bundle/macos/VELORA.app/Contents/MacOS/velora &
+          sleep 15
+          kill %1
+          grep -q 'application core started' "$VELORA_DATA_DIR"/logs/*
+      - name: Collect the packages
+        run: |
+          mkdir packages
+          find target/${{ matrix.target }}/release/bundle -type f \( -name '*.msi' -o -name '*-setup.exe' \
+            -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) -exec cp {} packages/ \;
+          ls -l packages
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.name }}
+          if-no-files-found: error
+          path: packages/*
+
+  try-linux:
+    name: Try on ${{ matrix.image }} (${{ matrix.arch }})
+    needs: build
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: "ubuntu:22.04", arch: x64 }
+          - { image: "ubuntu:24.04", arch: x64 }
+          - { image: "debian:12", arch: x64 }
+          - { image: "debian:13", arch: x64 }
+          - { image: "fedora:latest", arch: x64 }
+          - { image: "debian:12", arch: arm64 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-linux-${{ matrix.arch }}
+          path: packages
+      - name: Install the package
+        shell: bash
+        run: |
+          if command -v apt-get >/dev/null; then
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb xauth dbus imagemagick ./packages/*.deb
+          else
+            dnf install -y xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon ImageMagick findutils ./packages/*.rpm
+          fi
+      - shell: bash
+        run: scripts/check-linux-start.sh velora installed.png
+      - name: Start the AppImage
+        shell: bash
+        run: |
+          chmod +x packages/*.AppImage
+          scripts/check-linux-start.sh "$(echo "$PWD"/packages/*.AppImage) --appimage-extract-and-run" appimage.png
+      - id: name
+        if: always()
+        shell: bash
+        run: echo "name=$(echo '${{ matrix.image }}' | tr ':' '-')-${{ matrix.arch }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screen-${{ steps.name.outputs.name }}
+          path: "*.png"
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, try-linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          path: packages
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd packages
+          sha256sum -- * > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "VELORA ${GITHUB_REF_NAME#v}" \
+            --notes-file "../docs/release/notes/$GITHUB_REF_NAME.md" -- *

@@ -58,7 +58,8 @@
       "deb": { "section": "mail" }
     },
     "macOS": {
-      "minimumSystemVersion": "14.0"
+      "minimumSystemVersion": "14.0",
+      "signingIdentity": "-"
     },
     "windows": {
       "nsis": { "installMode": "currentUser" }

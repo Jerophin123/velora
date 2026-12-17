@@ -82,11 +82,13 @@ pub enum CoreNews {
     OpenDraft {
         draft_id: DraftId,
     },
-    /// Show this message, after its notification was clicked.
+    /// Show this message, after its notification was clicked. Only Windows reports clicks.
+    #[cfg_attr(not(windows), allow(dead_code))]
     OpenMessage {
         message_id: MessageId,
     },
     /// Show the inbox, after a notification about several messages was clicked.
+    #[cfg_attr(not(windows), allow(dead_code))]
     OpenInbox,
     /// Start a new message, from the tray.
     Compose,
