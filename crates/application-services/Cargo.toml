@@ -1,0 +1,39 @@
+[package]
+name = "velora-application-services"
+description = "Application use cases."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+
+[dependencies]
+velora-assistant.workspace = true
+velora-auth.workspace = true
+velora-domain.workspace = true
+velora-message-parser.workspace = true
+velora-mime-engine.workspace = true
+velora-protocol-core.workspace = true
+velora-provider-integrations.workspace = true
+velora-security.workspace = true
+velora-settings.workspace = true
+velora-storage.workspace = true
+velora-sync-engine.workspace = true
+base64.workspace = true
+mime_guess.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+velora-domain = { workspace = true, features = ["ts"] }
+velora-test-servers.workspace = true
+async-trait.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+ts-rs.workspace = true
+
+[lints]
+workspace = true

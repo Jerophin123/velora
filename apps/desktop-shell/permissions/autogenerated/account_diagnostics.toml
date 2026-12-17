@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-account-diagnostics"
+description = "Enables the account_diagnostics command without any pre-configured scope."
+commands.allow = ["account_diagnostics"]
+
+[[permission]]
+identifier = "deny-account-diagnostics"
+description = "Denies the account_diagnostics command without any pre-configured scope."
+commands.deny = ["account_diagnostics"]

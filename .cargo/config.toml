@@ -1,0 +1,4 @@
+[env]
+# `cargo test` regenerates the TypeScript bridge types here (ts-rs).
+TS_RS_EXPORT_DIR = { value = "apps/desktop/src/types/generated", relative = true }
+TS_RS_LARGE_INT = "number"

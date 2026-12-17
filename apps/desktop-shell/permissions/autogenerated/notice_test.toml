@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-notice-test"
+description = "Enables the notice_test command without any pre-configured scope."
+commands.allow = ["notice_test"]
+
+[[permission]]
+identifier = "deny-notice-test"
+description = "Denies the notice_test command without any pre-configured scope."
+commands.deny = ["notice_test"]

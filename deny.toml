@@ -1,0 +1,45 @@
+# Checked by `cargo deny check` in .github/workflows/security.yml.
+[graph]
+targets = [
+  "x86_64-pc-windows-msvc",
+  "x86_64-unknown-linux-gnu",
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+]
+
+[advisories]
+# Fail on unmaintained crates only when this workspace depends on them directly.
+unmaintained = "workspace"
+yanked = "deny"
+# All three come from the newest release of `pgp`. The reasoning is in docs/security/threat-model.md.
+# Check them again whenever `pgp` is updated.
+ignore = [
+  { id = "RUSTSEC-2023-0071", reason = "Needs an attacker who can time many decryptions. Messages are decrypted only when a person opens them, and nothing is sent back." },
+  { id = "RUSTSEC-2026-0387", reason = "The same: no one can trigger or time operations on private keys from outside. Keys that VELORA creates do not use this code." },
+  { id = "RUSTSEC-2026-0620", reason = "Only the AVX-512 code of nightly compilers is affected. Releases are built with stable Rust." },
+]
+
+[licenses]
+private = { ignore = true }
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-3-Clause",
+  "CC0-1.0",
+  "ISC",
+  "MIT",
+  "MPL-2.0",
+  "Unicode-3.0",
+  "Unlicense",
+  "Zlib",
+]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

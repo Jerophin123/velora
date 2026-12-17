@@ -1,0 +1,133 @@
+.chat-answer {
+  line-height: 1.62;
+  & > * + *,
+  & blockquote > * + * {
+    margin-top: 0.65rem;
+  }
+  & :is(h3, h4, strong) {
+    font-weight: 600;
+  }
+  & h3 {
+    font-size: var(--text-read);
+  }
+  & :is(h3, h4) + * {
+    margin-top: 0.3rem;
+  }
+  & ul {
+    list-style: disc;
+  }
+  & ol {
+    list-style: decimal;
+  }
+  & :is(ul, ol) {
+    padding-inline-start: 1.25rem;
+  }
+  & li + li,
+  & li > :is(ul, ol, p + p) {
+    margin-top: 0.4rem;
+  }
+  & li::marker {
+    color: var(--accent);
+    font-weight: 500;
+  }
+  & blockquote {
+    padding-left: 0.75rem;
+    border-left: 3px solid var(--line-strong);
+    color: var(--ink-soft);
+  }
+  & hr {
+    border-color: var(--line);
+  }
+  & code {
+    font: var(--text-small)/1.6 var(--font-mono);
+    background: var(--hover);
+    border-radius: 4px;
+    padding: 1px 4px;
+  }
+  & pre {
+    overflow-x: auto;
+    background: var(--hover);
+    border-radius: var(--radius-control);
+    padding: 0.65rem;
+  }
+  & pre code {
+    background: none;
+    padding: 0;
+  }
+  & table {
+    width: 100%;
+    font-size: var(--text-small);
+    text-align: left;
+  }
+  & :is(td, th) {
+    border: 1px solid var(--line);
+    padding: 0.3rem 0.5rem;
+    min-width: 5rem;
+  }
+  & th {
+    background: var(--hover);
+  }
+  & button {
+    display: inline;
+    text-align: inherit;
+    font-weight: 500;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  & button:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.chat-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 18px;
+  position: relative;
+}
+.chat-step + .chat-step {
+  margin-top: -4px;
+}
+.chat-step:has(+ .chat-step)::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 19px;
+  bottom: -7px;
+  width: 1px;
+  background: var(--line-strong);
+}
+.step-orbit {
+  transform-origin: center;
+  animation: step-orbit 0.9s linear infinite;
+}
+.step-tick {
+  animation: step-tick 0.35s ease-out both;
+  stroke-dasharray: 1;
+}
+@keyframes step-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes step-tick {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.chat-step[data-state='done'] {
+  animation: step-leave 250ms ease-in 1s both;
+}
+@keyframes step-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}

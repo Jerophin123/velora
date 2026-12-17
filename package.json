@@ -1,0 +1,25 @@
+{
+  "name": "velora",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.10.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri",
+    "lint": "pnpm --filter @velora/desktop lint",
+    "typecheck": "pnpm --filter @velora/desktop typecheck",
+    "test": "pnpm --filter @velora/desktop test",
+    "e2e:build": "pnpm --filter @velora/desktop build && cargo build --profile e2e --features test-support,tauri/custom-protocol -p velora-desktop-shell --bin velora && cargo build --profile e2e -p velora-test-servers --example serve",
+    "e2e": "node tests/desktop/smoke.mjs",
+    "e2e:performance": "node tests/desktop/performance.mjs",
+    "e2e:notifications": "node tests/desktop/notifications.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "playwright-core": "^1.66.0"
+  }
+}

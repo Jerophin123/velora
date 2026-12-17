@@ -1,0 +1,20 @@
+[package]
+name = "velora-observability"
+description = "Structured logging setup and log retention."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+tracing-appender.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

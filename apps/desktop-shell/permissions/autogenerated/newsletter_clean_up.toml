@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-newsletter-clean-up"
+description = "Enables the newsletter_clean_up command without any pre-configured scope."
+commands.allow = ["newsletter_clean_up"]
+
+[[permission]]
+identifier = "deny-newsletter-clean-up"
+description = "Denies the newsletter_clean_up command without any pre-configured scope."
+commands.deny = ["newsletter_clean_up"]

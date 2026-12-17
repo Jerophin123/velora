@@ -1,0 +1,25 @@
+[package]
+name = "velora-app-core"
+description = "Composition root: builds services and owns startup and shutdown."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+
+[dependencies]
+velora-application-services.workspace = true
+velora-auth.workspace = true
+velora-domain.workspace = true
+velora-protocol-core.workspace = true
+velora-settings.workspace = true
+velora-storage.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

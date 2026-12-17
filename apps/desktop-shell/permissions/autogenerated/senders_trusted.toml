@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-senders-trusted"
+description = "Enables the senders_trusted command without any pre-configured scope."
+commands.allow = ["senders_trusted"]
+
+[[permission]]
+identifier = "deny-senders-trusted"
+description = "Denies the senders_trusted command without any pre-configured scope."
+commands.deny = ["senders_trusted"]

@@ -1,0 +1,271 @@
+import { emit } from '@tauri-apps/api/event';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '@/app/App';
+import { DEFAULT_SETTINGS, failure, fakeCore, READY } from './fakeCore';
+import { viewport } from './setup';
+import { resetStores, start } from './start';
+
+beforeEach(resetStores);
+
+describe('startup', () => {
+  it('explains why the core could not start', async () => {
+    const message = 'The local database is damaged.';
+    fakeCore({
+      handlers: { system_status: () => ({ ...READY, core: { state: 'failed', message } }) },
+    });
+    render(<App />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+
+  it('follows the system theme until a theme is chosen', async () => {
+    viewport.dark = true;
+    fakeCore();
+    const user = await start();
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+    await user.keyboard('{Control>},{/Control}');
+    await user.click(await screen.findByRole('radio', { name: 'Light' }));
+    expect(document.documentElement.dataset['theme']).toBe('light');
+  });
+});
+
+describe('settings', () => {
+  it('stores a change through the Rust bridge', async () => {
+    const core = fakeCore();
+    const user = await start();
+    await user.keyboard('{Control>},{/Control}');
+    await user.click(await screen.findByRole('button', { name: 'Notifications' }));
+    await user.click(screen.getByRole('switch', { name: 'Show notifications' }));
+    await waitFor(() =>
+      expect(core.calls('settings_update')).toEqual([{ patch: { notifications: false } }]),
+    );
+    expect(screen.getByRole('switch', { name: 'Show notifications' })).not.toBeChecked();
+    expect(screen.queryByRole('button', { name: 'Show an example' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: 'Show notifications' }));
+    await user.click(await screen.findByRole('button', { name: 'Show an example' }));
+    await waitFor(() => expect(core.calls('notice_test')).toHaveLength(1));
+  });
+
+  it('reverts and reports a change that could not be stored', async () => {
+    fakeCore({
+      handlers: {
+        settings_update: () => {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- the shape Rust sends
+          throw failure('storage', 'Your settings could not be read or saved.');
+        },
+      },
+    });
+    const user = await start();
+    await user.keyboard('{Control>},{/Control}');
+    await user.click(await screen.findByRole('radio', { name: 'Dark' }));
+    expect(await screen.findByText('Your settings could not be read or saved.')).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'System' })).toBeChecked());
+  });
+
+  it('applies a change announced by Rust and ignores unknown event versions', async () => {
+    fakeCore();
+    await start();
+    const settings = { ...DEFAULT_SETTINGS, theme: 'dark' };
+    await emit('settings:updated', { version: 99, settings });
+    expect(document.documentElement.dataset['theme']).toBe('light');
+    await emit('settings:updated', { version: 2, settings });
+    await waitFor(() => expect(document.documentElement.dataset['theme']).toBe('dark'));
+  });
+});
+
+describe('first start', () => {
+  const suggestion = {
+    config: {
+      name: 'ann@example.org',
+      email: 'ann@example.org',
+      provider: 'custom',
+      protocol: 'imap',
+      auth: 'password',
+      username: 'ann@example.org',
+      incoming: { host: 'imap.example.org', port: 993, security: 'tls' },
+      outgoing: { host: 'smtp.example.org', port: 465, security: 'tls' },
+      outgoingSignIn: 'same',
+      outgoingUsername: '',
+      syncDays: 90,
+      deleteAfterDays: null,
+    },
+    found: true,
+    signIn: ['password'],
+    appPasswordUrl: null,
+  } as const;
+
+  it('leads from an empty profile to the inbox', async () => {
+    let attempts = 0;
+    const core = fakeCore({
+      accounts: [],
+      settings: { ...DEFAULT_SETTINGS, setupStep: 'welcome' },
+      handlers: {
+        account_suggest: () => ({ ...suggestion, signIn: ['password'] }),
+        account_check_new: () => {
+          attempts += 1;
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- the shape Rust sends
+          if (attempts === 1) throw failure('auth', 'The server rejected the password.');
+          return { capabilities: [], mailboxes: 5, incomingMs: 12, outgoingMs: 8 };
+        },
+        account_check: () => ({ capabilities: [], mailboxes: 5, incomingMs: 12, outgoingMs: 8 }),
+        account_add: ({ config }) => {
+          const account = { ...config, id: 'a1', lastSyncAt: null };
+          const identity = {
+            id: 'i1',
+            accountId: 'a1',
+            name: '',
+            email: config.email,
+            signature: '',
+            isDefault: true,
+          };
+          const info = {
+            account,
+            status: { state: 'syncing', mailbox: 'INBOX' } as const,
+            identities: [identity],
+            pending: 0,
+          };
+          core.world.accounts = [info];
+          return info;
+        },
+      },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: 'Connect your email' }));
+    await user.click(await screen.findByRole('button', { name: /^Other/ }));
+    await user.type(screen.getByLabelText('Email address'), 'ann@example.org');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    const password = await screen.findByLabelText('Password');
+    expect(password).toHaveAttribute('type', 'password');
+    await user.type(password, 'wrong');
+    await user.click(screen.getByRole('button', { name: 'Connect' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('rejected the password');
+    await user.click(screen.getByRole('button', { name: 'Connect' }));
+
+    const checks = within(await screen.findByRole('list', { name: 'Connection' }));
+    expect(checks.getByText('Incoming mail works')).toBeVisible();
+    // The account is being read, and the setup hears about the end of it.
+    expect(screen.getByText('Synchronising')).toBeVisible();
+    const status = { state: 'offline', message: 'No network.', retryAt: Date.now() + 60_000 };
+    const event = { type: 'accountStatus', accountId: 'a1', status };
+    await emit('core:event', { version: 2, event });
+    expect(await screen.findByText('Offline')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await user.type(await screen.findByLabelText('Your name'), 'Ann Lee');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('radio', { name: 'Dark' }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('radio', { name: 'Command Centre' }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Enter VELORA' }));
+    expect(await screen.findByRole('region', { name: 'Recent messages' })).toBeVisible();
+
+    expect(core.world.settings).toMatchObject({ setupStep: 'done', theme: 'dark' });
+    expect(core.world.accounts[0]?.identities[0]?.name).toBe('Ann Lee');
+  });
+
+  it('sets up an old server with its own outgoing sign-in, and warns about it', async () => {
+    const checked = vi.fn();
+    fakeCore({
+      accounts: [],
+      settings: { ...DEFAULT_SETTINGS, setupStep: 'account' },
+      handlers: {
+        account_suggest: () => ({ ...suggestion, found: false, signIn: ['password'] }),
+        account_check_new: (payload) => {
+          checked(payload);
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- the shape Rust sends
+          throw failure('auth', 'The server rejected the password.');
+        },
+      },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: /^Other/ }));
+    await user.type(screen.getByLabelText('Email address'), 'ann@example.org');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    const incoming = within(await screen.findByRole('group', { name: 'Incoming mail (IMAP)' }));
+    const outgoing = within(screen.getByRole('group', { name: 'Outgoing mail (SMTP)' }));
+    await user.selectOptions(outgoing.getByLabelText('Security'), 'STARTTLS');
+    expect(outgoing.getByLabelText('Port')).toHaveValue('587');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.selectOptions(incoming.getByLabelText('Security'), 'None');
+    expect(incoming.getByLabelText('Port')).toHaveValue('143');
+    expect(screen.getByRole('alert')).toHaveTextContent('Without encryption');
+    await user.selectOptions(outgoing.getByLabelText('Sign-in for outgoing mail'), 'own');
+    await user.clear(outgoing.getByLabelText('Outgoing user name'));
+    await user.type(outgoing.getByLabelText('Outgoing user name'), 'relay');
+    await user.type(outgoing.getByLabelText('Outgoing password'), 'other');
+    await user.type(screen.getByLabelText('Password'), 'secret');
+    await user.click(screen.getByRole('button', { name: 'Connect without encryption' }));
+    await waitFor(() => expect(checked).toHaveBeenCalled());
+    expect(checked.mock.calls[0]?.[0]).toMatchObject({
+      outgoingPassword: 'other',
+      proof: { type: 'password', password: 'secret' },
+      config: {
+        incoming: { port: 143, security: 'none' },
+        outgoing: { port: 587, security: 'startTls' },
+        outgoingSignIn: 'own',
+        outgoingUsername: 'relay',
+      },
+    });
+  });
+
+  it('continues where it was left and can be skipped', async () => {
+    const core = fakeCore({
+      accounts: [],
+      messages: [],
+      settings: { ...DEFAULT_SETTINGS, setupStep: 'account' },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: 'Do this later' }));
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('heading', { name: 'How do you like to work?' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('radio', { name: 'Dark' })).toBeVisible();
+    expect(core.world.settings.setupStep).toBe('appearance');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText(/No account is connected yet/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Enter VELORA' }));
+    expect(await screen.findByText('No account connected')).toBeVisible();
+    expect(core.world.settings.setupStep).toBe('done');
+  });
+
+  it('says so when a provider cannot be used with this build', async () => {
+    fakeCore({
+      accounts: [],
+      settings: { ...DEFAULT_SETTINGS, setupStep: 'account' },
+      handlers: {
+        account_suggest: () => ({
+          ...suggestion,
+          config: { ...suggestion.config, provider: 'microsoft', auth: 'oauth' },
+          signIn: [],
+        }),
+      },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: /^Microsoft/ }));
+    await user.type(screen.getByLabelText('Email address'), 'ann@example.org');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('has not been registered');
+    expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
+  });
+});
+
+describe('command palette', () => {
+  it('finds and runs a command', async () => {
+    fakeCore();
+    const user = await start();
+    await user.keyboard('{Control>}k{/Control}');
+    await user.type(screen.getByRole('combobox'), 'rules');
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Rules', level: 1 })).toBeVisible();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
+});

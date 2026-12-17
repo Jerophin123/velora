@@ -1,0 +1,94 @@
+[workspace]
+resolver = "3"
+members = ["apps/desktop-shell", "crates/*", "tests"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+license-file = "LICENSE"
+
+[workspace.dependencies]
+velora-assistant = { path = "crates/assistant" }
+velora-app-core = { path = "crates/app-core" }
+velora-application-services = { path = "crates/application-services" }
+velora-auth = { path = "crates/auth" }
+velora-domain = { path = "crates/domain" }
+velora-message-parser = { path = "crates/message-parser" }
+velora-mime-engine = { path = "crates/mime-engine" }
+velora-observability = { path = "crates/observability" }
+velora-platform = { path = "crates/platform" }
+velora-protocol-core = { path = "crates/protocol-core" }
+velora-protocol-imap = { path = "crates/protocol-imap" }
+velora-protocol-jmap = { path = "crates/protocol-jmap" }
+velora-protocol-pop3 = { path = "crates/protocol-pop3" }
+velora-protocol-smtp = { path = "crates/protocol-smtp" }
+velora-provider-integrations = { path = "crates/provider-integrations" }
+velora-security = { path = "crates/security" }
+velora-settings = { path = "crates/settings" }
+velora-storage = { path = "crates/storage" }
+velora-sync-engine = { path = "crates/sync-engine" }
+velora-test-servers = { path = "crates/test-servers" }
+
+ammonia = "4.2"
+async-imap = { version = "0.12", default-features = false, features = ["runtime-tokio"] }
+async-trait = "0.1"
+base64 = "0.23"
+futures = "0.3"
+keyring = "4.2"
+lettre = { version = "0.11", default-features = false, features = ["builder", "ring", "rustls-platform-verifier", "smtp-transport", "tokio1", "tokio1-rustls"] }
+mail-builder = "2.0"
+mail-parser = "1.0"
+mime_guess = { version = "2.0", default-features = false }
+pgp = { version = "0.22", default-features = false }
+rand = "0.10"
+# The version that rPGP takes its random number generator from.
+rand-pgp = { package = "rand", version = "0.8" }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
+reqwest = { version = "0.13", default-features = false, features = ["form", "http2", "json", "rustls-no-provider", "system-proxy"] }
+roxmltree = "0.21"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-platform-verifier = "0.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "macros", "migrate"] }
+tempfile = "3"
+thiserror = "2"
+jiff = { version = "1", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio-util = "0.7"
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+url = "2.5"
+zeroize = "1"
+uuid = { version = "1", features = ["serde", "v4", "v7"] }
+ts-rs = { version = "12", features = ["no-serde-warnings"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+await_holding_lock = "warn"
+dbg_macro = "warn"
+expect_used = "warn"
+panic = "warn"
+print_stderr = "warn"
+print_stdout = "warn"
+unwrap_used = "warn"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = "symbols"
+
+# Like a release, but quick to build. For the desktop tests.
+[profile.e2e]
+inherits = "release"
+codegen-units = 16
+lto = false

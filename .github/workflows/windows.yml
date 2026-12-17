@@ -1,0 +1,44 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm tauri build --bundles msi,nsis
+      - run: cargo test --workspace
+      - name: Drive the built application
+        run: |
+          pnpm e2e:build
+          pnpm e2e --screenshots test-results/desktop
+      - name: Install and uninstall silently
+        shell: pwsh
+        run: |
+          $setup = Get-Item target/release/bundle/nsis/*-setup.exe
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $dir = "$env:LOCALAPPDATA/VELORA"
+          if (-not (Test-Path "$dir/velora.exe")) { throw 'velora.exe was not installed' }
+          Start-Process "$dir/uninstall.exe" -ArgumentList '/S' -Wait
+          Start-Sleep 5
+          if (Test-Path "$dir/velora.exe") { throw 'velora.exe was not removed' }
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: velora-windows-unsigned
+          path: |
+            target/release/bundle/msi/*.msi
+            target/release/bundle/nsis/*.exe
+            test-results/desktop

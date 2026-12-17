@@ -1,0 +1,21 @@
+[package]
+name = "velora-tests"
+description = "Workspace-wide tests that belong to no single crate."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[[test]]
+name = "architecture"
+path = "architecture/dependency_rules.rs"
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

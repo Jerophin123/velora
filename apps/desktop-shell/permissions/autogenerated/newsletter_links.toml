@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-newsletter-links"
+description = "Enables the newsletter_links command without any pre-configured scope."
+commands.allow = ["newsletter_links"]
+
+[[permission]]
+identifier = "deny-newsletter-links"
+description = "Denies the newsletter_links command without any pre-configured scope."
+commands.deny = ["newsletter_links"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sender-preferences-list"
+description = "Enables the sender_preferences_list command without any pre-configured scope."
+commands.allow = ["sender_preferences_list"]
+
+[[permission]]
+identifier = "deny-sender-preferences-list"
+description = "Denies the sender_preferences_list command without any pre-configured scope."
+commands.deny = ["sender_preferences_list"]

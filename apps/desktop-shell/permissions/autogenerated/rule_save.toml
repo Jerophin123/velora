@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rule-save"
+description = "Enables the rule_save command without any pre-configured scope."
+commands.allow = ["rule_save"]
+
+[[permission]]
+identifier = "deny-rule-save"
+description = "Denies the rule_save command without any pre-configured scope."
+commands.deny = ["rule_save"]

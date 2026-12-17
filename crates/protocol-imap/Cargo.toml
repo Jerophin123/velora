@@ -1,0 +1,27 @@
+[package]
+name = "velora-protocol-imap"
+description = "IMAP4 adapter."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+
+[dependencies]
+velora-domain.workspace = true
+velora-message-parser.workspace = true
+velora-protocol-core.workspace = true
+async-imap.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+futures.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-rustls.workspace = true
+
+[dev-dependencies]
+velora-test-servers.workspace = true
+
+[lints]
+workspace = true

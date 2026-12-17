@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-addresses-suggest"
+description = "Enables the addresses_suggest command without any pre-configured scope."
+commands.allow = ["addresses_suggest"]
+
+[[permission]]
+identifier = "deny-addresses-suggest"
+description = "Denies the addresses_suggest command without any pre-configured scope."
+commands.deny = ["addresses_suggest"]

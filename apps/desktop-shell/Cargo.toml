@@ -1,0 +1,56 @@
+[package]
+name = "velora-desktop-shell"
+description = "Email, Reimagined."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+default-run = "velora"
+
+[lib]
+name = "velora_desktop_shell"
+
+[[bin]]
+name = "velora"
+path = "src/main.rs"
+
+[features]
+# Also trusts the authority in VELORA_TEST_ROOT, for the desktop tests.
+# Never part of a release; tests/architecture checks that it is not a default.
+test-support = []
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+velora-app-core.workspace = true
+velora-domain.workspace = true
+velora-observability.workspace = true
+velora-platform.workspace = true
+velora-protocol-core.workspace = true
+velora-settings.workspace = true
+jiff.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-window-state = "2"
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+velora-domain = { workspace = true, features = ["ts"] }
+velora-settings = { workspace = true, features = ["ts"] }
+ts-rs.workspace = true
+
+[lints]
+workspace = true

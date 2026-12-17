@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-messages-act"
+description = "Enables the messages_act command without any pre-configured scope."
+commands.allow = ["messages_act"]
+
+[[permission]]
+identifier = "deny-messages-act"
+description = "Denies the messages_act command without any pre-configured scope."
+commands.deny = ["messages_act"]

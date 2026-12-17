@@ -1,0 +1,19 @@
+[package]
+name = "velora-mime-engine"
+description = "Builds outgoing messages."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+
+[dependencies]
+velora-domain.workspace = true
+mail-builder.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+velora-message-parser.workspace = true
+
+[lints]
+workspace = true

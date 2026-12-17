@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-contact-delete"
+description = "Enables the contact_delete command without any pre-configured scope."
+commands.allow = ["contact_delete"]
+
+[[permission]]
+identifier = "deny-contact-delete"
+description = "Denies the contact_delete command without any pre-configured scope."
+commands.deny = ["contact_delete"]

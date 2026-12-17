@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rule-runs"
+description = "Enables the rule_runs command without any pre-configured scope."
+commands.allow = ["rule_runs"]
+
+[[permission]]
+identifier = "deny-rule-runs"
+description = "Denies the rule_runs command without any pre-configured scope."
+commands.deny = ["rule_runs"]

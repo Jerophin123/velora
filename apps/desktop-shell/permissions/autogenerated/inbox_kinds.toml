@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-inbox-kinds"
+description = "Enables the inbox_kinds command without any pre-configured scope."
+commands.allow = ["inbox_kinds"]
+
+[[permission]]
+identifier = "deny-inbox-kinds"
+description = "Denies the inbox_kinds command without any pre-configured scope."
+commands.deny = ["inbox_kinds"]

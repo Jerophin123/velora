@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mailbox-create"
+description = "Enables the mailbox_create command without any pre-configured scope."
+commands.allow = ["mailbox_create"]
+
+[[permission]]
+identifier = "deny-mailbox-create"
+description = "Denies the mailbox_create command without any pre-configured scope."
+commands.deny = ["mailbox_create"]

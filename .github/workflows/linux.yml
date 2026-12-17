@@ -1,0 +1,38 @@
+name: Linux
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    # The oldest supported Ubuntu, because an AppImage needs at least the glibc it was built with.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm tauri build --bundles deb,rpm,appimage
+      - name: Install the DEB and check that it starts
+        run: |
+          sudo apt-get install -y ./target/release/bundle/deb/*.deb
+          export VELORA_DATA_DIR="$RUNNER_TEMP/profile"
+          status=0
+          timeout 20 xvfb-run -a velora || status=$?
+          # 124 means it was still running when the time ran out.
+          test "$status" -eq 124
+          test -f "$VELORA_DATA_DIR/velora.sqlite3"
+          grep -q 'application core started' "$VELORA_DATA_DIR"/logs/*
+      - run: rpm -qlp target/release/bundle/rpm/*.rpm | grep -q /usr/bin/velora
+      - uses: actions/upload-artifact@v7
+        with:
+          name: velora-linux-unsigned
+          if-no-files-found: error
+          path: |
+            target/release/bundle/deb/*.deb
+            target/release/bundle/rpm/*.rpm
+            target/release/bundle/appimage/*.AppImage

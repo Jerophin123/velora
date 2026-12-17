@@ -1,0 +1,103 @@
+/* VELORA design tokens. Components use the Tailwind names mapped at the bottom, never raw values. */
+
+/* The two classes give a part of the page one theme, whatever the rest of it has. */
+:root,
+.on-light {
+  color-scheme: light;
+  /* The window behind the panels. Mirrored in apps/desktop-shell/src/lifecycle.rs. */
+  --desk: #e4e7e3;
+  --ivory: #f6f3ec;
+  --sheet: #fbfcfa;
+  --raised: #ffffff;
+  --ink: #1a1e1b;
+  --ink-soft: #4f5751;
+  --ink-faint: #687069;
+  --line: #1a1e1b17;
+  --line-strong: #1a1e1b2e;
+  --hover: #1a1e1b0c;
+  --selected: #dfe8e0;
+  --accent: #3b5e45;
+  --accent-ink: #ffffff;
+  --accent-soft: #dfe8e0;
+  --danger: #a13a30;
+  /* Two series that also differ for people who do not see red or green. */
+  --chart-in: #1f6b3f;
+  --chart-out: #c9912f;
+  --shadow-panel: 0 1px 2px #1a1e1b0f, 0 0 0 1px #1a1e1b0a;
+  --shadow-float: 0 24px 56px -16px #1a1e1b47, 0 4px 12px #1a1e1b14, 0 0 0 1px #1a1e1b14;
+}
+
+:root[data-theme='dark'],
+.on-dark {
+  color-scheme: dark;
+  --desk: #0d0f0e;
+  --ivory: #0f1110;
+  --sheet: #161917;
+  --raised: #272c28;
+  --ink: #eceeeb;
+  --ink-soft: #aeb5af;
+  --ink-faint: #8b938d;
+  --line: #eceeeb14;
+  --line-strong: #eceeeb2b;
+  --hover: #eceeeb0d;
+  --selected: #263029;
+  --accent: #9db8a2;
+  --accent-ink: #111412;
+  --accent-soft: #263029;
+  --danger: #e59085;
+  --chart-in: #3a8a58;
+  --chart-out: #c08f2e;
+  --shadow-panel: 0 0 0 1px #eceeeb0d;
+  --shadow-float: 0 24px 56px -12px #000000b3, 0 0 0 1px #eceeeb1f;
+}
+
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --radius-control: 8px;
+  --radius-panel: 14px;
+  --radius-full: 999px;
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --text-*: initial;
+  --text-micro: 11px;
+  --text-micro--line-height: 16px;
+  --text-small: 12.5px;
+  --text-small--line-height: 18px;
+  --text-base: 13.5px;
+  --text-base--line-height: 20px;
+  --text-read: 15px;
+  --text-read--line-height: 25px;
+  --text-title: 22px;
+  --text-title--line-height: 29px;
+  --text-title--letter-spacing: -0.018em;
+  --text-headline: 30px;
+  --text-headline--line-height: 37px;
+  --text-headline--letter-spacing: -0.024em;
+  --text-display: clamp(44px, 5.4vw, 68px);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.038em;
+}
+
+@theme inline {
+  --color-transparent: transparent;
+  --color-desk: var(--desk);
+  --color-ivory: var(--ivory);
+  --color-sheet: var(--sheet);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-chart-in: var(--chart-in);
+  --color-chart-out: var(--chart-out);
+  --shadow-panel: var(--shadow-panel);
+  --shadow-float: var(--shadow-float);
+}
