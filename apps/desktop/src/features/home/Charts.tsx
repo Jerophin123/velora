@@ -50,6 +50,7 @@ export function Traffic() {
       section="traffic"
       figure
       empty={error ? error.message : null}
+      pending={!data}
       aside={
         <>
           <TextButton onClick={() => setTable(!table)}>
@@ -203,6 +204,7 @@ export function Categories() {
   return (
     <Part
       section="categories"
+      pending={!data}
       empty={
         error
           ? error.message
@@ -239,6 +241,7 @@ export function Senders() {
   return (
     <Part
       section="senders"
+      pending={!data}
       empty={
         error
           ? error.message

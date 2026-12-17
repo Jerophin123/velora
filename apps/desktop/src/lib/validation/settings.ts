@@ -68,6 +68,7 @@ export const appSettingsSchema = z.object({
   quietUntil: minute,
   focusUntil: z.number(),
   keepRunning: z.boolean(),
+  lookForUpdates: z.boolean(),
   undoSendSeconds: z.int().min(0),
   assistant: z.enum(['off', 'local', 'external']),
   assistantService: z.enum(['openAi', 'anthropic', 'openRouter', 'huggingFace']),

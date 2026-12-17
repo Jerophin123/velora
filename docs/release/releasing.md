@@ -15,7 +15,6 @@ with the notes in `docs/release/notes`.
 | OAuth registrations                | Owner       | See [OAuth registration](../development/oauth.md)                 |
 | A Windows signing certificate      | Owner       | `bundle.windows.signCommand` in `tauri.conf.json`                 |
 | An Apple developer account         | Owner       | Signing and notarisation through `APPLE_*` variables              |
-| An update key and address          | Owner       | Below                                                             |
 | Green CI on three platforms        | Maintainer  | See the Actions page                                              |
 | A pass with real accounts          | Maintainer  | [Live test](../testing/strategy.md#real-accounts)                 |
 
@@ -26,7 +25,7 @@ Keep every key in the CI's secret store, never in the repository.
 1. Set the version in `apps/desktop/package.json` and in the root `Cargo.toml`. They must match.
 2. Run `node scripts/licences.mjs`, then `scripts/verify.sh`, `pnpm e2e:performance` and the live test.
 3. Install over the previous version and check that accounts, mail and drafts are still there.
-4. Build with the registrations and the update key set, then sign.
+4. Write `docs/release/notes/v….md`, then push the tag.
 5. Check the signature of every package on a clean computer before publishing.
 
 ## The package server for Ubuntu and Debian
@@ -38,15 +37,18 @@ lost, everyone has to add a new key by hand before they get updates again.
 
 ## Updates
 
-```sh
-pnpm tauri signer generate -w velora-update.key     # keep the private key offline
-VELORA_UPDATER_PUBKEY=… VELORA_UPDATER_ENDPOINT=https://… pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":true}}'
-```
+Installed copies read `https://jerophin123.github.io/velora/updates.json` once a day, or when asked. They
+install only a package that is signed with the key in `apps/desktop-shell/tauri.conf.json`, for exactly the
+version that the list names.
 
-`TAURI_SIGNING_PRIVATE_KEY` signs the packages while building. The address must serve the
-[manifest](https://v2.tauri.app/plugin/updater/#static-json-file) over HTTPS. VELORA looks for updates
-only when asked, shows the version, and installs only packages that match the key. Without both values,
-the About page says that the build does not update itself.
+The release workflow signs the packages with the secret `TAURI_SIGNING_PRIVATE_KEY`, and
+`scripts/update-manifest.mjs` writes the list. The *Apt repository* workflow then puts it on GitHub Pages, so
+nobody is offered a version before its packages are there.
+
+DEB and RPM packages leave updates to the system.
+
+Run the *Update* workflow after every release. It installs an older VELORA on Windows and macOS, which then
+has to update itself to the published version.
 
 A lost private key means that installed copies can never be updated again.
 

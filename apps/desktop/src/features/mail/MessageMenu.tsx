@@ -20,6 +20,7 @@ import { useNavigation } from '@/app/router/navigation';
 import { Menu, MenuItem, MenuLine } from '@/components/ui/Menu';
 import { useCompose } from '@/features/compose/composeStore';
 import { keyLabel, useKeys, type ActionName } from '@/features/shortcuts/shortcuts';
+import type { ComposeKind } from '@/types/generated/ComposeKind';
 import type { MailboxRole } from '@/types/generated/MailboxRole';
 import type { MessageSummary } from '@/types/generated/MessageSummary';
 import {
@@ -38,6 +39,8 @@ interface MessageMenuProps {
   at: DOMRect;
   /** Opens with these choices instead of the whole list. */
   first?: MenuPage | undefined;
+  /** Opens the message, where that takes more than a click in the list. */
+  onOpen?: () => void;
   onClose: () => void;
 }
 
@@ -67,6 +70,14 @@ export function MessageMenu(props: MessageMenuProps) {
     run();
   };
 
+  // An answer is written below its message, so that comes on screen first.
+  const answer = (kind: ComposeKind, message: MessageSummary) =>
+    then(() => {
+      if (props.onOpen) props.onOpen();
+      else actions.open(message);
+      void start(kind, message.id);
+    });
+
   if (page) {
     const Page = PAGES[page];
     return (
@@ -79,25 +90,13 @@ export function MessageMenu(props: MessageMenuProps) {
     <Menu key="all" label="Message actions" anchor={at} onClose={onClose}>
       {only && (
         <>
-          <MenuItem
-            icon={Reply}
-            {...key('reply')}
-            onSelect={then(() => void start('reply', only.id))}
-          >
+          <MenuItem icon={Reply} {...key('reply')} onSelect={answer('reply', only)}>
             Reply
           </MenuItem>
-          <MenuItem
-            icon={ReplyAll}
-            {...key('replyAll')}
-            onSelect={then(() => void start('replyAll', only.id))}
-          >
+          <MenuItem icon={ReplyAll} {...key('replyAll')} onSelect={answer('replyAll', only)}>
             Reply to all
           </MenuItem>
-          <MenuItem
-            icon={Forward}
-            {...key('forward')}
-            onSelect={then(() => void start('forward', only.id))}
-          >
+          <MenuItem icon={Forward} {...key('forward')} onSelect={answer('forward', only)}>
             Forward
           </MenuItem>
           <MenuLine />

@@ -8,6 +8,7 @@ import {
   Minimize2,
   Minus,
   Paperclip,
+  PictureInPicture2,
   Sparkles,
   Trash2,
   Type,
@@ -47,13 +48,21 @@ const SAVE_NOTES: Record<SaveState, string> = {
 interface DraftEditorProps {
   draft: Draft;
   large: boolean;
-  onLarge: (large: boolean) => void;
+  /** Below the message it answers, which already names the subject. */
+  inline: boolean;
 }
 
-export function DraftEditor({ draft, large, onLarge }: DraftEditorProps) {
+const TITLES = {
+  new: 'New message',
+  reply: 'Reply',
+  replyAll: 'Reply to all',
+  forward: 'Forward',
+} as const;
+
+export function DraftEditor({ draft, large, inline }: DraftEditorProps) {
   const client = useQueryClient();
   const { undoSendSeconds, assistant } = useSettings();
-  const { close, putAside, forget, drops } = useCompose();
+  const { close, putAside, popOut, setLarge, forget, drops } = useCompose();
   const { data: accounts = [] } = useQuery(accountsQuery);
   const { data: keys = [] } = useQuery(keysQuery);
   // The editor owns the draft from here on. Later reads of it do not overwrite what is typed.
@@ -187,13 +196,19 @@ export function DraftEditor({ draft, large, onLarge }: DraftEditorProps) {
       }}
     >
       <header className="flex items-center gap-1 py-2 pr-2 pl-5">
-        <h2 className="mr-auto truncate font-semibold">{content.subject || 'New message'}</h2>
+        <h2 className="mr-auto truncate font-semibold">
+          {inline ? TITLES[draft.kind] : content.subject || 'New message'}
+        </h2>
         <IconButton
           icon={large ? Minimize2 : Maximize2}
           label={large ? 'Smaller' : 'Larger'}
-          onClick={() => onLarge(!large)}
+          onClick={() => setLarge(!large)}
         />
-        <IconButton icon={Minus} label="Save and put aside" onClick={() => void putAside()} />
+        {inline ? (
+          <IconButton icon={PictureInPicture2} label="Open in a window" onClick={popOut} />
+        ) : (
+          <IconButton icon={Minus} label="Save and put aside" onClick={() => void putAside()} />
+        )}
         <IconButton icon={X} label="Save and close" shortcut="Esc" onClick={() => void close()} />
       </header>
 
@@ -239,7 +254,10 @@ export function DraftEditor({ draft, large, onLarge }: DraftEditorProps) {
           <RecipientField label="Bcc" value={content.bcc} onChange={(bcc) => edit({ bcc })} />
         </>
       )}
-      <div className="mx-5 flex items-center border-b border-line focus-within:border-accent">
+      <div
+        hidden={inline}
+        className="mx-5 flex items-center border-b border-line focus-within:border-accent [&[hidden]]:hidden"
+      >
         <label htmlFor="compose-subject" className="w-16 shrink-0 text-ink-faint">
           Subject
         </label>
@@ -309,7 +327,7 @@ export function DraftEditor({ draft, large, onLarge }: DraftEditorProps) {
         </p>
       )}
 
-      <footer className="flex min-h-14 items-center gap-1 border-t border-line px-4 py-2.5">
+      <footer className="flex min-h-14 flex-wrap items-center gap-1 border-t border-line px-4 py-2.5">
         {discarding ? (
           <>
             <p role="alert" className="mr-auto">

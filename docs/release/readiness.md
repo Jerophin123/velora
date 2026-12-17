@@ -1,6 +1,6 @@
 # Final Product Readiness Report
 
-**Version** 0.1.0 · **Date** 17 December 2026 · **Checked on** Windows 11 x64
+**Version** 0.1.1 · **Date** 18 December 2026 · **Checked on** Windows 11 x64
 
 ## Decision: Not Production Ready
 
@@ -58,9 +58,9 @@ Details are in [Protocols](../architecture/protocols.md).
 | Check                                       | Result                                             |
 | ------------------------------------------- | -------------------------------------------------- |
 | Prettier, ESLint, TypeScript, rustfmt, Clippy | Clean                                            |
-| Rust tests                                  | 282 passed, 0 failed, 4 ignored                    |
-| Interface tests                             | 82 passed                                          |
-| Desktop test on the real application        | 36 of 36 steps                                     |
+| Rust tests                                  | 291 passed, 0 failed, 4 ignored                    |
+| Interface tests                             | 89 passed                                          |
+| Desktop test on the real application        | 39 of 39 steps                                     |
 | Real Windows notifications: content, Star, Delete, reply, open, in front, several at once, spam, example | 7 of 7 steps |
 | Real providers, without signing in (2 of the 4 ignored) | Passed on 16 December, not repeated    |
 | Database performance (1 of the 4 ignored)   | Passed, see below                                  |
@@ -131,7 +131,7 @@ There has been no outside review.
 4. Obtain a Windows signing certificate and an Apple developer account.
 5. Choose a licence, a security contact and the final application identifier. Complete the marked places
    in the [legal documents](../legal/privacy.md) and have a lawyer check them.
-6. Create the update key and an address for updates. Without them, VELORA does not update itself.
+6. Store the update key as the secret `TAURI_SIGNING_PRIVATE_KEY` on GitHub, and keep a copy offline.
 
 **Then:** fix what these bring up, try it on real macOS and Linux desktops, use it daily for some weeks,
 and have the handling of HTML mail and credentials reviewed by someone else.

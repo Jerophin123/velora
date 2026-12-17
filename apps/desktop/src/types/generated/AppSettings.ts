@@ -85,6 +85,10 @@ focusUntil: number,
  */
 keepRunning: boolean, 
 /**
+ * Asks once a day whether there is a newer version. Never installs one.
+ */
+lookForUpdates: boolean, 
+/**
  * How long a message waits before it is really sent.
  */
 undoSendSeconds: number, assistant: AssistantMode, assistantService: AssistantService, 

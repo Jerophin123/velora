@@ -1,7 +1,7 @@
 import { emit } from '@tauri-apps/api/event';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fakeCore, message, WORK } from './fakeCore';
+import { DEFAULT_SETTINGS, fakeCore, message, WORK } from './fakeCore';
 import { viewport } from './setup';
 import { openedSubject, resetStores, start } from './start';
 
@@ -154,6 +154,34 @@ describe('untrusted content', () => {
     await user.click(screen.getByRole('button', { name: 'Show images' }));
     expect(frame().getAttribute('src')).toContain('images=1');
     expect(core.calls('sender_trust')).toEqual([]);
+  });
+
+  it('follows the dark theme, unless its own colours are asked for', async () => {
+    const settings = { ...DEFAULT_SETTINGS, theme: 'dark' } as const;
+    fakeCore({ settings, messages: [message('m1', { hasHtml: true })] });
+    const user = await start();
+    await user.click(row(/Subject m1/));
+    const frame = await screen.findByTitle('Message text');
+    expect(frame.getAttribute('src')).toContain('dark=1');
+    const bar = within(screen.getByRole('toolbar', { name: 'Message actions' }));
+    await user.click(bar.getByRole('button', { name: 'More' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Show original colours' }));
+    expect(screen.getByTitle('Message text').getAttribute('src')).not.toContain('dark');
+  });
+
+  it('says so when there are only images, and while it downloads', async () => {
+    fakeCore({
+      messages: [
+        message('m1', { hasHtml: true, hasRemoteContent: true, preview: '', text: '' }),
+        message('m2', { body: 'missing' }),
+      ],
+      handlers: { message_fetch: () => new Promise(() => undefined) },
+    });
+    const user = await start();
+    await user.click(row(/Subject m1/));
+    expect(await screen.findByText('This message consists of images')).toBeVisible();
+    await user.click(row(/Subject m2/));
+    expect(await screen.findByText('Downloading this message…')).toBeVisible();
   });
 
   it('never claims more about a signature than is known', async () => {

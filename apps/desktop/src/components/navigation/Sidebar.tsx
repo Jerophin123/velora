@@ -13,7 +13,7 @@ import {
   Settings,
   Tag,
 } from 'lucide-react';
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useState, type MouseEvent, type ReactNode } from 'react';
 import { useNavigation, useScreen } from '@/app/router/navigation';
 import { GROUPS, isAt, openPlace, PLACES, type Place } from '@/app/router/places';
 import { desktopWindow } from '@/lib/tauri/window';
@@ -29,6 +29,7 @@ import { FocusCard, FocusMenu } from '@/features/focus/FocusMenu';
 import type { FocusMode } from '@/features/focus/focusMode';
 import { mailboxIcon, mailboxLabel, sameView, sortMailboxes } from '@/features/mail/views';
 import { useSettings, useUpdateSettings } from '@/features/settings/useSettings';
+import { UpdateNotice } from '@/features/updates/UpdateNotice';
 import { useNow } from '@/hooks/useNow';
 import { keyLabel, useKeys } from '@/features/shortcuts/shortcuts';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -146,6 +147,34 @@ export function Sidebar({ focus, onShowShortcuts }: SidebarProps) {
   const shown = PLACES.filter((place) => !hidden.includes(place.id));
   const atTop = pinned.flatMap((id) => mailboxes.find((mailbox) => mailbox.id === id) ?? []);
 
+  // Directly below Mail, because most people look for one of their mailboxes there.
+  const mailboxGroups = (
+    <>
+      {atTop.length > 0 && !rail && (
+        <Group title="Kept at hand" folded={isFolded('pinned')} onFold={() => fold('pinned')}>
+          {atTop.map((mailbox) => mailboxItem(mailbox))}
+        </Group>
+      )}
+      {accounts.length > 0 && (
+        <Group
+          title={rail ? undefined : 'Accounts'}
+          folded={!rail && isFolded('accounts')}
+          onFold={() => fold('accounts')}
+        >
+          {accounts.map((info) => (
+            <AccountEntry
+              key={info.account.id}
+              info={info}
+              rail={rail}
+              mailboxes={mailboxes.filter((box) => box.accountId === info.account.id)}
+              item={mailboxItem}
+            />
+          ))}
+        </Group>
+      )}
+    </>
+  );
+
   return (
     <nav
       aria-label="Main"
@@ -216,42 +245,22 @@ export function Sidebar({ focus, onShowShortcuts }: SidebarProps) {
           <>
             {GROUPS.map(({ id, title }) => {
               const places = shown.filter((place) => place.group === id);
-              if (places.length === 0) return null;
-              if (title === null) return <Group key={id}>{places.map(placeItem)}</Group>;
-              // The icons of the rail have no room for titles, so it leaves folded groups out.
               return (
-                <Group
-                  key={id}
-                  title={rail ? undefined : title}
-                  folded={isFolded(id)}
-                  onFold={() => fold(id)}
-                >
-                  {places.map(placeItem)}
-                </Group>
+                <Fragment key={id}>
+                  {places.length > 0 && (
+                    // The icons of the rail have no room for titles, so it leaves folded groups out.
+                    <Group
+                      title={rail ? undefined : (title ?? undefined)}
+                      folded={title !== null && isFolded(id)}
+                      onFold={() => fold(id)}
+                    >
+                      {places.map(placeItem)}
+                    </Group>
+                  )}
+                  {id === 'mail' && mailboxGroups}
+                </Fragment>
               );
             })}
-            {atTop.length > 0 && !rail && (
-              <Group title="Kept at hand" folded={isFolded('pinned')} onFold={() => fold('pinned')}>
-                {atTop.map((mailbox) => mailboxItem(mailbox))}
-              </Group>
-            )}
-            {accounts.length > 0 && (
-              <Group
-                title={rail ? undefined : 'Accounts'}
-                folded={!rail && isFolded('accounts')}
-                onFold={() => fold('accounts')}
-              >
-                {accounts.map((info) => (
-                  <AccountEntry
-                    key={info.account.id}
-                    info={info}
-                    rail={rail}
-                    mailboxes={mailboxes.filter((box) => box.accountId === info.account.id)}
-                    item={mailboxItem}
-                  />
-                ))}
-              </Group>
-            )}
             {labels.length > 0 && !rail && (
               <Group title="Labels" folded={isFolded('labels')} onFold={() => fold('labels')}>
                 {labels.map((label) => {
@@ -273,6 +282,7 @@ export function Sidebar({ focus, onShowShortcuts }: SidebarProps) {
         )}
       </div>
 
+      <UpdateNotice rail={rail} />
       <div className="-mx-2.5 flex shrink-0 items-center gap-1 border-t border-line px-2.5 pt-2.5 in-data-rail:mx-0 in-data-rail:flex-col in-data-rail:px-0">
         {focus.active && rail ? (
           <IconButton

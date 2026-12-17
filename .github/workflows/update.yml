@@ -1,0 +1,91 @@
+# Installs a copy with an older version number, which then has to update itself to the newest release,
+# from the real address and with the real signature. Run it after a release.
+name: Update
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    name: Windows, ${{ matrix.kind }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [msi, nsis]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Build the older version
+        shell: bash
+        run: pnpm tauri build --bundles ${{ matrix.kind }} --features test-support --config '{"version":"0.0.1"}'
+      # Without one, the core of a test build does not start.
+      - shell: bash
+        run: |
+          MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=test \
+            -keyout "$RUNNER_TEMP/root.key" -out "$RUNNER_TEMP/root.pem"
+      - name: Install it and let it update itself
+        run: |
+          $wanted = (Invoke-RestMethod https://jerophin123.github.io/velora/updates.json).version
+          # A folder that someone chose has to survive the update.
+          $dir = 'C:\velora-folder'
+          if ('${{ matrix.kind }}' -eq 'msi') {
+            $msi = (Get-Item target/release/bundle/msi/*.msi).FullName
+            Start-Process msiexec -ArgumentList '/i', "`"$msi`"", '/qn', "INSTALLDIR=$dir" -Wait
+          } else {
+            $setup = Get-Item target/release/bundle/nsis/*-setup.exe
+            Start-Process $setup -ArgumentList '/S', "/D=$dir" -Wait
+          }
+          $exe = "$dir\velora.exe"
+          $version = { (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion }
+          "Installed: $(& $version)"
+          if ((& $version) -notlike '0.0.1*') { throw 'the older version was not installed' }
+          $env:VELORA_DATA_DIR = "$env:RUNNER_TEMP\profile"
+          $env:VELORA_TEST_INSTALL = '1'
+          $env:VELORA_TEST_ROOT = "$env:RUNNER_TEMP\root.pem"
+          $old = Start-Process $exe -PassThru
+          $until = (Get-Date).AddMinutes(4)
+          do {
+            Start-Sleep 5
+            $now = Get-Process velora -ErrorAction SilentlyContinue | Where-Object Id -ne $old.Id
+          } until (((& $version) -like "$wanted*" -and $now) -or (Get-Date) -gt $until)
+          Get-Content "$env:VELORA_DATA_DIR\logs\*" | Tee-Object -Variable log
+          if (-not ($log -match 'application core stopped')) { throw 'the older version did not close its data' }
+          "Now: $(& $version), running: $($now.Path)"
+          if ((& $version) -notlike "$wanted*") { throw "it did not update to $wanted" }
+          if (-not $now) { throw 'it did not start again' }
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm tauri build --bundles app --features test-support --config '{"version":"0.0.1"}'
+      - name: Install it and let it update itself
+        run: |
+          wanted=$(curl -fsS https://jerophin123.github.io/velora/updates.json | jq -r .version)
+          app=/Applications/VELORA.app
+          cp -R target/release/bundle/macos/VELORA.app "$app"
+          version() { defaults read "$app/Contents/Info" CFBundleShortVersionString; }
+          test "$(version)" = 0.0.1
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=test \
+            -keyout "$RUNNER_TEMP/root.key" -out "$RUNNER_TEMP/root.pem"
+          export VELORA_DATA_DIR="$RUNNER_TEMP/profile" VELORA_TEST_INSTALL=1 VELORA_TEST_ROOT="$RUNNER_TEMP/root.pem"
+          "$app/Contents/MacOS/velora" &
+          for _ in $(seq 48); do
+            sleep 5
+            [ "$(version)" = "$wanted" ] && break
+          done
+          sleep 10
+          cat "$VELORA_DATA_DIR"/logs/*
+          grep -q 'application core stopped' "$VELORA_DATA_DIR"/logs/*
+          echo "Now: $(version)"
+          test "$(version)" = "$wanted"
+          codesign --verify --deep --strict "$app"
+          pgrep -f "$app/Contents/MacOS/velora"

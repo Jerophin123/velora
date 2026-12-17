@@ -7,11 +7,16 @@ use tauri::{
     Manager, UriSchemeContext, UriSchemeResponder, Wry,
     http::{Request, Response, StatusCode, header},
 };
+use velora_app_core::reading::Reading;
 use velora_domain::MessageId;
 
 use crate::state::AppState;
 
 pub const SCHEME: &str = "velora-mail";
+
+const NOT_SHOWN: &str = "<!doctype html><meta charset=\"utf-8\">\
+<style>body{margin:48px 28px;font:15px/1.55 system-ui,sans-serif;color:#59615c;text-align:center}</style>\
+<p>This message could not be shown. Open it again, or choose \u{201c}Show as plain text\u{201d}.</p>";
 
 /// Whether an address belongs to the message frame. Windows maps custom schemes to a host.
 pub fn is_frame(url: &url::Url) -> bool {
@@ -29,10 +34,27 @@ pub fn serve(
         let state = app.state::<AppState>();
         let path: Vec<String> =
             uri.path().trim_start_matches('/').splitn(3, '/').map(decoded).collect();
-        let images = uri.query() == Some("images=1");
-        responder.respond(answer(&state, &path, images).await.unwrap_or_else(|| {
-            let mut response = Response::new(Vec::new());
+        let asked = |what| uri.query().is_some_and(|query| query.split('&').any(|one| one == what));
+        let reading = Reading {
+            images: asked("images=1"),
+            size: state.settings().reading_size,
+            dark: asked("dark=1"),
+        };
+        responder.respond(answer(&state, &path, reading).await.unwrap_or_else(|| {
+            // Seen by the person if the message itself is missing, instead of an empty page.
+            let mut response = Response::new(NOT_SHOWN.as_bytes().to_vec());
             *response.status_mut() = StatusCode::NOT_FOUND;
+            let headers = response.headers_mut();
+            headers.insert(
+                header::CONTENT_TYPE,
+                header::HeaderValue::from_static("text/html; charset=utf-8"),
+            );
+            headers.insert(
+                header::CONTENT_SECURITY_POLICY,
+                header::HeaderValue::from_static(
+                    "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+                ),
+            );
             response
         }));
     });
@@ -47,13 +69,16 @@ fn decoded(part: &str) -> String {
         .unwrap_or_default()
 }
 
-async fn answer(state: &AppState, path: &[String], images: bool) -> Option<Response<Vec<u8>>> {
+async fn answer(state: &AppState, path: &[String], reading: Reading) -> Option<Response<Vec<u8>>> {
     let mail = state.mail().ok()?;
     let id = MessageId::from(path.first()?.clone());
     let (mime, policy, body) = match path.get(1)?.as_str() {
         "body" => {
-            let page =
-                mail.message_document(&id, images, state.settings().reading_size).await.ok()??;
+            let page = mail
+                .message_document(&id, reading)
+                .await
+                .inspect_err(|error| tracing::warn!(%error, "a message could not be shown"))
+                .ok()??;
             ("text/html; charset=utf-8".to_owned(), page.policy, page.html.into_bytes())
         }
         "cid" => {

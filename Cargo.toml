@@ -3,7 +3,7 @@ resolver = "3"
 members = ["apps/desktop-shell", "crates/*", "tests"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.98"
 publish = false
@@ -35,6 +35,9 @@ ammonia = "4.2"
 async-imap = { version = "0.12", default-features = false, features = ["runtime-tokio"] }
 async-trait = "0.1"
 base64 = "0.23"
+# The versions that ammonia uses.
+cssparser = "0.38"
+html5ever = "0.40"
 futures = "0.3"
 keyring = "4.2"
 lettre = { version = "0.11", default-features = false, features = ["builder", "ring", "rustls-platform-verifier", "smtp-transport", "tokio1", "tokio1-rustls"] }

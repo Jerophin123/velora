@@ -14,6 +14,7 @@
   --ink-faint: #687069;
   --line: #1a1e1b17;
   --line-strong: #1a1e1b2e;
+  --skeleton: #1a1e1b21;
   --hover: #1a1e1b0c;
   --selected: #dfe8e0;
   --accent: #3b5e45;
@@ -39,6 +40,7 @@
   --ink-faint: #8b938d;
   --line: #eceeeb14;
   --line-strong: #eceeeb2b;
+  --skeleton: #eceeeb24;
   --hover: #eceeeb0d;
   --selected: #263029;
   --accent: #9db8a2;
@@ -90,6 +92,7 @@
   --color-ink-faint: var(--ink-faint);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-skeleton: var(--skeleton);
   --color-hover: var(--hover);
   --color-selected: var(--selected);
   --color-accent: var(--accent);

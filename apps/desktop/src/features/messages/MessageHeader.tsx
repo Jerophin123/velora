@@ -11,30 +11,32 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigation } from '@/app/router/navigation';
 import { Banner, TextButton } from '@/components/ui/Banner';
 import { IconButton } from '@/components/ui/IconButton';
 import { mayPreview, PreviewDialog, saveAttachments } from '@/features/attachments/preview';
 import type { Actions } from '@/features/mail/useActions';
 import { attempt } from '@/lib/api/attempt';
-import { conversationQuery, labelsQuery, refresh } from '@/lib/api/mail';
+import { labelsQuery, refresh } from '@/lib/api/mail';
 import { call } from '@/lib/tauri/bridge';
-import { fileSize, fullTime, nameOf, people, plural, shortTime } from '@/lib/utilities/format';
+import { fileSize, fullTime, nameOf, people, shortTime } from '@/lib/utilities/format';
 import type { Address } from '@/types/generated/Address';
 import type { Attachment } from '@/types/generated/Attachment';
 import type { CryptoStatus } from '@/types/generated/CryptoStatus';
 import type { MessageDetail } from '@/types/generated/MessageDetail';
+import { Conversation } from './Conversation';
 import { MessageFacts, MessageInsights, SpamNotice } from './MessageFacts';
 
 interface MessageHeaderProps {
   message: MessageDetail;
   actions: Actions;
+  /** Leaves more room while an answer is written. Warnings stay. */
+  compact: boolean;
   remoteBlocked: boolean;
   onShowRemote: () => void;
 }
 
 export function MessageHeader(props: MessageHeaderProps) {
-  const { message, actions, remoteBlocked, onShowRemote } = props;
+  const { message, actions, compact, remoteBlocked, onShowRemote } = props;
   const client = useQueryClient();
   const { data: labels = [] } = useQuery(labelsQuery);
   const [details, setDetails] = useState(false);
@@ -43,7 +45,10 @@ export function MessageHeader(props: MessageHeaderProps) {
   const files = message.attachments.filter((file) => !file.inline);
 
   return (
-    <div className="flex max-h-[55%] shrink-0 flex-col gap-3 overflow-y-auto border-b border-line px-7 pt-5 pb-4">
+    <div
+      data-compact={compact || undefined}
+      className="flex max-h-[55%] shrink-0 flex-col gap-3 overflow-y-auto border-b border-line px-7 pt-5 pb-4 data-compact:max-h-[45%] data-compact:pt-3 data-compact:pb-2.5"
+    >
       <div>
         <h1 className="selectable text-title font-semibold text-balance wrap-anywhere">
           {message.subject || 'No subject'}
@@ -115,11 +120,15 @@ export function MessageHeader(props: MessageHeaderProps) {
       </header>
 
       <SpamNotice message={message} actions={actions} />
-      <MessageFacts message={message} actions={actions} />
-      <MessageInsights message={message} actions={actions} />
-      {message.threadCount > 1 && <Conversation message={message} />}
+      {!compact && (
+        <>
+          <MessageFacts message={message} actions={actions} />
+          <MessageInsights message={message} actions={actions} />
+          {message.threadCount > 1 && <Conversation message={message} side="earlier" />}
+        </>
+      )}
       {message.crypto && <Protection crypto={message.crypto} />}
-      {remoteBlocked && (
+      {remoteBlocked && !compact && (
         <Banner
           icon={ImageOff}
           actions={
@@ -144,7 +153,7 @@ export function MessageHeader(props: MessageHeaderProps) {
           Images on other servers are blocked. Loading them can tell the sender that you read this.
         </Banner>
       )}
-      {files.length > 0 && <Attachments files={files} />}
+      {files.length > 0 && !compact && <Attachments files={files} />}
     </div>
   );
 }
@@ -158,41 +167,6 @@ function Detail({ name, list }: { name: string; list: Address[] }) {
         {list.map((a) => (a.name ? `${a.name} <${a.email}>` : a.email)).join(', ')}
       </dd>
     </>
-  );
-}
-
-/** The other messages of a conversation, oldest first. */
-function Conversation({ message }: { message: MessageDetail }) {
-  const { data = [] } = useQuery(conversationQuery(message.id));
-  const openMessage = useNavigation((state) => state.openMessage);
-  const now = new Date();
-  return (
-    // A short conversation is shown at once, a long one only when asked for.
-    <details className="text-small" open={message.threadCount <= 4}>
-      <summary className="w-fit rounded-control font-medium text-accent">
-        {plural(message.threadCount, 'message')} in this conversation
-      </summary>
-      <ol aria-label="Conversation" className="mt-1.5 flex flex-col">
-        {data.map((row) => (
-          <li key={row.id}>
-            <button
-              type="button"
-              aria-current={row.id === message.id || undefined}
-              onClick={() => openMessage(row.id)}
-              className="flex w-full items-baseline gap-3 rounded-control px-2 py-1 text-left hover:bg-hover aria-[current]:bg-selected"
-            >
-              <span className={row.read ? 'shrink-0' : 'shrink-0 font-semibold'}>
-                {nameOf(row.from)}
-              </span>
-              <span className="truncate text-ink-faint">{row.preview}</span>
-              <span className="ml-auto shrink-0 text-ink-faint tabular-nums">
-                {shortTime(new Date(row.receivedAt), now)}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ol>
-    </details>
   );
 }
 

@@ -3,6 +3,7 @@ import { ArrowLeft, PenLine, Search, UserPlus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { EVERYTHING, useNavigation } from '@/app/router/navigation';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { Waiting } from '@/components/feedback/Handoff';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/TextField';
 import { AttachmentRow } from '@/features/attachments/AttachmentsScreen';
@@ -35,6 +36,7 @@ export function PersonPage({ email }: { email: string }) {
             onRetry={() => void refetch()}
           />
         )}
+        {!data && !error && <Waiting rows={6} tall />}
         {data && <Profile person={data} />}
       </div>
     </div>

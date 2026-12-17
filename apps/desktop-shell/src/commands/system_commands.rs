@@ -1,14 +1,13 @@
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
-use tauri_plugin_updater::{Update, UpdaterExt};
 use url::Url;
 use velora_platform::HostInfo;
 
 use crate::{
-    error::{CommandError, ErrorCode},
+    commands::update_commands::{Updates, updates},
+    error::CommandError,
     events::{event_bus, event_payloads::CoreNews, notifications},
-    lifecycle,
     state::AppState,
 };
 
@@ -20,8 +19,7 @@ pub struct SystemStatus {
     pub os: String,
     pub arch: String,
     pub core: CoreStatus,
-    /// Whether this build knows where signed updates come from.
-    pub updates: bool,
+    pub updates: Updates,
 }
 
 #[derive(Debug, Serialize)]
@@ -57,7 +55,7 @@ pub fn system_status(app: AppHandle, state: State<'_, AppState>) -> SystemStatus
         os: host.os.to_owned(),
         arch: host.arch.to_owned(),
         core,
-        updates: updates_configured(),
+        updates: updates(),
     }
 }
 
@@ -113,51 +111,4 @@ pub fn notice_settings_open(app: AppHandle) -> Result<(), CommandError> {
         tracing::warn!(%error, "could not open the settings of Windows");
         CommandError::unavailable("The settings of Windows could not be opened.")
     })
-}
-
-/// The public key and address of signed updates, set when a release is built.
-const UPDATE_KEY: Option<&str> = option_env!("VELORA_UPDATER_PUBKEY");
-const UPDATE_ADDRESS: Option<&str> = option_env!("VELORA_UPDATER_ENDPOINT");
-
-pub fn updates_configured() -> bool {
-    UPDATE_KEY.is_some_and(|key| !key.is_empty())
-        && UPDATE_ADDRESS.is_some_and(|url| !url.is_empty())
-}
-
-async fn find_update(app: &AppHandle) -> Result<Option<Update>, CommandError> {
-    let (Some(key), Some(address)) = (UPDATE_KEY, UPDATE_ADDRESS) else {
-        return Err(CommandError::unavailable("This build cannot update itself."));
-    };
-    let failed = |error: &dyn std::fmt::Display| {
-        tracing::warn!(%error, "could not look for updates");
-        CommandError::new(ErrorCode::Network, "VELORA could not look for updates.")
-    };
-    let address = Url::parse(address).map_err(|error| failed(&error))?;
-    let updater =
-        app.updater_builder().pubkey(key).endpoints(vec![address]).map_err(|e| failed(&e))?;
-    updater.build().map_err(|e| failed(&e))?.check().await.map_err(|e| failed(&e))
-}
-
-/// The version that is available, if it is newer than this one.
-#[tauri::command]
-pub async fn update_check(app: AppHandle) -> Result<Option<String>, CommandError> {
-    Ok(find_update(&app).await?.map(|update| update.version))
-}
-
-/// Downloads the update, checks its signature, installs it and restarts.
-#[tauri::command]
-pub async fn update_install(app: AppHandle) -> Result<(), CommandError> {
-    let Some(update) = find_update(&app).await? else { return Ok(()) };
-    let bytes = update.download(|_, _| {}, || {}).await.map_err(|error| {
-        tracing::warn!(%error, "an update could not be downloaded or verified");
-        CommandError::new(ErrorCode::Network, "The update could not be downloaded or verified.")
-    })?;
-    // On Windows the installer ends this process, so everything has to be finished first.
-    lifecycle::stop(&app);
-    update.install(bytes).map_err(|error| {
-        tracing::error!(%error, "an update could not be installed");
-        CommandError::unavailable("The update could not be installed.")
-    })?;
-    app.request_restart();
-    Ok(())
 }

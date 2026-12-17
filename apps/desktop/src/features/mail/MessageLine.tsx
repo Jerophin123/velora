@@ -62,6 +62,7 @@ export function MessageLine({ message, actions, onOpen, when, note, children }: 
           actions={actions}
           role={null}
           at={menu}
+          onOpen={onOpen}
           onClose={() => setMenu(null)}
         />
       )}

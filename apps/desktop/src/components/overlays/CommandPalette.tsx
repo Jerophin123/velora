@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigation, useScreen, type SettingsSection } from '@/app/router/navigation';
@@ -9,6 +9,7 @@ import { useGenerate } from '@/features/generate/generateStore';
 import { useActions } from '@/features/mail/useActions';
 import { mailboxLabel } from '@/features/mail/views';
 import { minutesLabel, type FocusMode } from '@/features/focus/focusMode';
+import { updateQuery } from '@/features/updates/useUpdates';
 import { useUpdateSettings } from '@/features/settings/useSettings';
 import { accountsQuery, labelsQuery, mailboxesQuery, messageQuery } from '@/lib/api/mail';
 import { followUpChoices } from '@/lib/utilities/times';
@@ -149,6 +150,7 @@ function useEntries({ focus, onSync, onShowShortcuts }: CommandPaletteProps): En
     ...messageQuery(messageId ?? ''),
     enabled: messageId !== null,
   });
+  const client = useQueryClient();
   const start = useCompose((state) => state.start);
   const updateSettings = useUpdateSettings();
   const actions = useActions();
@@ -190,6 +192,11 @@ function useEntries({ focus, onSync, onShowShortcuts }: CommandPaletteProps): En
       : [25, 50, 120].map((minutes) =>
           entry('Focus Mode', `Focus for ${minutesLabel(minutes)}`, () => focus.start(minutes)),
         )),
+    entry('Action', 'Look for updates of VELORA', () => {
+      openSettings('about');
+      // The page shows how it went.
+      void client.prefetchQuery({ ...updateQuery, staleTime: 0 });
+    }),
     entry('Action', 'Show keyboard shortcuts', onShowShortcuts),
     entry('Appearance', 'Use the system theme', () => updateSettings({ theme: 'system' })),
     entry('Appearance', 'Use the light theme', () => updateSettings({ theme: 'light' })),

@@ -70,15 +70,72 @@ pub struct MessageDocument {
     pub policy: String,
 }
 
-const PAGE_STYLE: &str = ":root{color-scheme:light}html{background:#fff}\
+/// How a message is shown.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Reading {
+    /// Loads images from other servers.
+    pub images: bool,
+    pub size: ReadingSize,
+    /// Darkens messages that are not dark already.
+    pub dark: bool,
+}
+
+const PAGE_STYLE: &str = ":root{color-scheme:light}\
 body{margin:0;padding:20px 24px;font:15px/1.55 system-ui,sans-serif;color:#1b1f1d;overflow-wrap:break-word}\
 img{max-width:100%;height:auto}table{max-width:100%}\
 blockquote{margin:0 0 0 4px;padding-left:14px;border-left:2px solid #d5dad6;color:#59615c}\
 pre{white-space:pre-wrap}";
 
+/// A picture that was not loaded gets a quiet surface, so that its place and its description can be
+/// seen. Pictures of one pixel only count who reads.
+const BLOCKED_STYLE: &str = "img[src^=\"http\" i]:not([width=\"1\"],[height=\"1\"],[width=\"0\"],[height=\"0\"])\
+{background:#8080801f;color:#59615c;font:13px/1.4 system-ui,sans-serif;border-radius:4px}";
+
+/// Turns light and dark around but keeps the hues. White becomes `--sheet` of the dark theme, see
+/// apps/desktop/src/styles/tokens.css. Pictures are turned back.
+const DARK_STYLE: &str = "html{background:#fff;filter:invert(.91) hue-rotate(180deg)}\
+body{min-height:100vh;box-sizing:border-box}\
+img{filter:invert(1) hue-rotate(180deg) contrast(1.1)}";
+
+/// The filter does not reach the scroll bar of the page.
+const DARK_BAR: &str = "html{scrollbar-color:#4a514c #161917}";
+
+/// Surrounds sanitised HTML with a page for the message frame.
+pub fn page(html: &str, reading: Reading) -> MessageDocument {
+    let images = if reading.images { "'self' data: https:" } else { "'self' data:" };
+    let policy = format!(
+        "default-src 'none'; img-src {images}; style-src 'unsafe-inline'; base-uri 'none'; \
+         form-action 'none'; upgrade-insecure-requests"
+    );
+    // Zoom also enlarges messages that bring sizes of their own.
+    let zoom = match reading.size {
+        ReadingSize::Small => "html{zoom:.9}",
+        ReadingSize::Normal => "",
+        ReadingSize::Large => "html{zoom:1.2}",
+    };
+    let blocked = if reading.images { "" } else { BLOCKED_STYLE };
+    let bar = if reading.dark { DARK_BAR } else { "" };
+    let dark = if reading.dark && !velora_message_parser::is_dark(html) { DARK_STYLE } else { "" };
+    // The message brings its own style and body elements, see `velora_message_parser::sanitize`.
+    let html = format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\">\
+         <meta http-equiv=\"Content-Security-Policy\" content=\"{policy}\">\
+         <meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">\
+         <meta name=\"viewport\" content=\"width=device-width\">\
+         <meta name=\"referrer\" content=\"no-referrer\"><base target=\"_blank\">\
+         <style>{PAGE_STYLE}{blocked}{bar}{dark}{zoom}</style>{html}"
+    );
+    // The policy is also inside the page, in case a webview ignores headers of custom schemes.
+    let policy = format!("{policy}; sandbox allow-popups allow-popups-to-escape-sandbox");
+    MessageDocument { html, policy }
+}
+
 impl Services {
     /// Everything shown about a message. Its body is `missing` until it has been downloaded.
     pub async fn message_open(&self, id: &MessageId) -> Result<OpenMessage> {
+        if self.db.body_outdated(id).await? {
+            self.read_again(id).await?;
+        }
         let mut detail = self.db.message(id).await?;
         // A sender can be forged, and a request could carry decrypted text away. So images in
         // encrypted messages are shown only when asked for, each time.
@@ -89,6 +146,23 @@ impl Services {
             self.unlock(&mut detail).await?;
         }
         Ok(OpenMessage { detail, show_remote })
+    }
+
+    /// Reads a stored message as this version does.
+    async fn read_again(&self, id: &MessageId) -> Result<()> {
+        let raw = match self.raw(id).await {
+            Ok(raw) => raw,
+            // What was read before is still there.
+            Err(error) => {
+                tracing::warn!(%error, "a stored message could not be read again");
+                return Ok(());
+            }
+        };
+        let work = move || velora_message_parser::parse_body(&raw);
+        if let Ok(body) = tokio::task::spawn_blocking(work).await {
+            self.db.body_save(id, &body).await?;
+        }
+        Ok(())
     }
 
     /// Downloads a message that is not stored yet.
@@ -148,35 +222,13 @@ impl Services {
     pub async fn message_document(
         &self,
         id: &MessageId,
-        show_remote: bool,
-        size: ReadingSize,
+        reading: Reading,
     ) -> Result<Option<MessageDocument>> {
         let html = match self.opened.get(id) {
             Some(opened) => opened.body.html.clone(),
             None => self.db.message_html(id).await?,
         };
-        let Some(html) = html else { return Ok(None) };
-        let images = if show_remote { "'self' data: https:" } else { "'self' data:" };
-        let policy = format!(
-            "default-src 'none'; img-src {images}; style-src 'unsafe-inline'; base-uri 'none'; \
-             form-action 'none'; upgrade-insecure-requests"
-        );
-        // Zoom also enlarges messages that bring sizes of their own.
-        let zoom = match size {
-            ReadingSize::Small => "html{zoom:.9}",
-            ReadingSize::Normal => "",
-            ReadingSize::Large => "html{zoom:1.2}",
-        };
-        let html = format!(
-            "<!doctype html><html><head><meta charset=\"utf-8\">\
-             <meta http-equiv=\"Content-Security-Policy\" content=\"{policy}\">\
-             <meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">\
-             <meta name=\"referrer\" content=\"no-referrer\"><base target=\"_blank\">\
-             <style>{PAGE_STYLE}{zoom}</style></head><body>{html}</body></html>"
-        );
-        // The policy is also inside the page, in case a webview ignores headers of custom schemes.
-        let policy = format!("{policy}; sandbox allow-popups allow-popups-to-escape-sandbox");
-        Ok(Some(MessageDocument { html, policy }))
+        Ok(html.map(|html| page(&html, reading)))
     }
 
     /// An image that belongs to a message's HTML.

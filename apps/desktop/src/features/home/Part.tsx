@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Waiting } from '@/components/feedback/Handoff';
 import { TextButton } from '@/components/ui/Banner';
 import type { HomeSection } from '@/types/generated/HomeSection';
 import { SECTION_TITLES } from './sections';
@@ -8,6 +9,8 @@ interface PartProps {
   more?: () => void;
   /** Said instead of the content when there is none. */
   empty: string | null;
+  /** Still being read. */
+  pending?: boolean;
   /** Beside the title. */
   aside?: ReactNode;
   /** Something other than lines. */
@@ -18,7 +21,7 @@ interface PartProps {
 const CARD = 'mb-4 break-inside-avoid rounded-panel border border-line px-5';
 
 /** One card of the Command Centre. */
-export function Part({ section, more, empty, aside, figure, children }: PartProps) {
+export function Part({ section, more, empty, pending, aside, figure, children }: PartProps) {
   const title = SECTION_TITLES[section];
   // With nothing to show, a section is one quiet line.
   if (empty) {
@@ -36,7 +39,7 @@ export function Part({ section, more, empty, aside, figure, children }: PartProp
         {aside}
         {more && <TextButton onClick={more}>Show all</TextButton>}
       </header>
-      {figure ? children : <ul>{children}</ul>}
+      {pending ? <Waiting /> : figure ? children : <ul>{children}</ul>}
     </section>
   );
 }

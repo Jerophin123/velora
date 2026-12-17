@@ -1,6 +1,8 @@
-import { useMemo } from 'react';
+import { ImageOff } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { Handoff, TextSkeleton } from '@/components/feedback/Handoff';
+import { TextButton } from '@/components/ui/Banner';
 import { useSettings } from '@/features/settings/useSettings';
 import { attempt } from '@/lib/api/attempt';
 import { call, messageFrameUrl } from '@/lib/tauri/bridge';
@@ -11,15 +13,29 @@ interface MessageBodyProps {
   message: MessageDetail;
   images: boolean;
   plain: boolean;
+  dark: boolean;
+  remoteBlocked: boolean;
+  onShowRemote: () => void;
   fetching: Fetching;
 }
 
 export function MessageBody(props: MessageBodyProps) {
   const pending = props.message.body === 'missing' && !props.fetching.error;
   return (
-    <Handoff pending={pending} skeleton={<TextSkeleton />}>
+    <Handoff pending={pending} skeleton={<Downloading />}>
       <Content {...props} />
     </Handoff>
+  );
+}
+
+function Downloading() {
+  return (
+    <>
+      <p className="mx-auto max-w-[720px] px-7 pt-6 text-small text-ink-soft">
+        Downloading this message…
+      </p>
+      <TextSkeleton />
+    </>
   );
 }
 
@@ -29,7 +45,8 @@ const SIZES = {
   large: 'text-[18px] leading-[30px]',
 } as const;
 
-function Content({ message, images, plain, fetching }: MessageBodyProps) {
+function Content(props: MessageBodyProps) {
+  const { message, images, plain, dark, fetching } = props;
   const { readingSize } = useSettings();
   if (message.crypto?.encrypted && message.crypto.decryptionError) return null;
   if (message.body === 'missing') {
@@ -48,16 +65,22 @@ function Content({ message, images, plain, fetching }: MessageBodyProps) {
     );
   }
   if (message.hasHtml && !plain) {
+    // Nothing but pictures that are not loaded would look like an empty message.
+    if (props.remoteBlocked && !message.preview.trim() && !message.text.trim()) {
+      return (
+        <div className="m-auto flex flex-col items-center gap-2 p-8 text-center">
+          <ImageOff size={22} strokeWidth={1.5} className="text-ink-faint" aria-hidden />
+          <p className="font-medium">This message consists of images</p>
+          <TextButton onClick={props.onShowRemote}>Show images</TextButton>
+        </div>
+      );
+    }
     return (
-      // Isolated: its own origin, no scripts, no way to call VELORA. See docs/security.
-      <iframe
+      <Frame
         // The core sets the size of the text, so another size needs a new document.
-        key={readingSize}
-        title="Message text"
-        src={messageFrameUrl(message.id, images)}
-        sandbox="allow-popups allow-popups-to-escape-sandbox"
-        referrerPolicy="no-referrer"
-        className="min-h-0 w-full flex-1 bg-[#ffffff]"
+        key={`${readingSize} ${images} ${dark}`}
+        src={messageFrameUrl(message.id, { images, dark })}
+        images={images}
       />
     );
   }
@@ -78,6 +101,32 @@ function Content({ message, images, plain, fetching }: MessageBodyProps) {
         )}
       </div>
     </div>
+  );
+}
+
+/** A page waits for its last image before it says that it is there. Nobody has to. */
+const ENOUGH_MS = 700;
+
+/** Isolated: its own origin, no scripts, no way to call VELORA. See docs/security. */
+function Frame({ src, images }: { src: string; images: boolean }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!images) return;
+    const timer = window.setTimeout(() => setReady(true), ENOUGH_MS);
+    return () => window.clearTimeout(timer);
+  }, [images]);
+  return (
+    <Handoff pending={!ready} skeleton={<TextSkeleton />}>
+      <iframe
+        title="Message text"
+        src={src}
+        sandbox="allow-popups allow-popups-to-escape-sandbox"
+        referrerPolicy="no-referrer"
+        onLoad={() => setReady(true)}
+        // Until then it is white, also in the dark.
+        className={`min-h-0 w-full flex-1 ${ready ? '' : 'opacity-0'}`}
+      />
+    </Handoff>
   );
 }
 

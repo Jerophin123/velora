@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, HardDrive, Plus, Workflow } from 'lucide-react';
 import { useId, useState } from 'react';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { Waiting } from '@/components/feedback/Handoff';
 import { Page } from '@/components/layout/Page';
 import { Banner, TextButton } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
@@ -68,6 +69,7 @@ export function RulesScreen() {
           onRetry={() => void refetch()}
         />
       )}
+      {!rules && !error && <Waiting tall />}
       {rules?.length === 0 && (
         <EmptyState icon={Workflow} title="No rules yet">
           For example: label every invoice, or keep one sender from interrupting you.

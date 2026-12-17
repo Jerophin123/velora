@@ -43,6 +43,34 @@ If nothing appears, press **Settings → Notifications → Show an example**:
   closed** leaves it in the tray.
 - **Also while VELORA is in front** can be turned off.
 
+## How messages look
+
+Messages keep their own layout, fonts and colours. Scripts, forms and web fonts are removed, and images on
+other servers load only when you ask for them.
+
+In the dark theme VELORA darkens messages too, and leaves photos and messages that are dark already as they
+are. **More → Show original colours** shows one message as its sender made it.
+
+Older messages are downloaded when you open them. Until then you see *Downloading this message*.
+
+## Answering
+
+**Reply**, **Reply to all** and **Forward** are below the open message, and the answer is written right there.
+The message stays in sight above it. *Larger* gives the answer the whole pane, *Open in a window* takes it out.
+
+When you open another message, the answer is saved. It waits below its message until you choose **Continue
+writing**, and in Drafts. Earlier messages of a conversation are listed above the open one, newer ones below it.
+
+New messages are written in a window of their own.
+
+## New versions
+
+VELORA looks for a new version once a day and offers it at the bottom of the sidebar. **Update and restart**
+saves what you are writing, downloads the version, checks its signature and installs it. Nothing is installed
+before you ask. **Settings → About** looks at once and has the switch for the daily look.
+
+On Debian, Ubuntu and Fedora, new versions come with the updates of the system.
+
 ## Kinds of mail and spam
 
 The inbox groups mail into People, Work, Notifications, Newsletters, Transactions, Travel, Other and Spam.

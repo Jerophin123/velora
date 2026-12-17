@@ -264,5 +264,10 @@ export function subscribe<Name extends keyof Events>(
 }
 
 /** Where the isolated message frame finds a message. Served by `message_frame.rs`. */
-export const messageFrameUrl = (id: string, images: boolean) =>
-  `${convertFileSrc('', 'velora-mail')}${encodeURIComponent(id)}/body${images ? '?images=1' : ''}`;
+export const messageFrameUrl = (
+  id: string,
+  { images, dark }: { images: boolean; dark: boolean },
+) => {
+  const asked = [images && 'images=1', dark && 'dark=1'].filter(Boolean).join('&');
+  return `${convertFileSrc('', 'velora-mail')}${encodeURIComponent(id)}/body${asked && `?${asked}`}`;
+};

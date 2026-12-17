@@ -1,6 +1,6 @@
 # Privacy notice
 
-Last changed: 17 December 2026
+Last changed: 18 December 2026
 
 Publisher and controller: [NAME OF THE PUBLISHER], [POSTAL ADDRESS], [PRIVACY CONTACT]
 
@@ -26,7 +26,7 @@ A conversation with the assistant in “Ask VELORA” is kept in memory only. It
 - **Senders of mail with remote images**, if you load those images. The sender can then learn when you opened the message and from which IP address. VELORA blocks such images until you ask for them, or until you decide to always show them for a sender.
 - **Websites**, if you open a link. It opens in your browser.
 - **The assistant service you choose**, if you turn on an external assistant. See below.
-- **The address for updates**, if your copy of VELORA has one and you look for updates. It receives your IP address and the version you use.
+- **GitHub**, where new versions of VELORA are published. VELORA looks there once a day, and when you ask. GitHub receives your IP address and that the request comes from VELORA’s updater. You can switch the daily look off under Settings, About. Packages for Debian, Ubuntu and Fedora leave this to your system.
 
 Notifications of new mail show the sender and the first words of a message. They are handed to your operating system, which can show them on the lock screen and keep them in its own list.
 

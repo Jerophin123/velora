@@ -3,6 +3,7 @@ import { History, Search } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { Waiting } from '@/components/feedback/Handoff';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/Button';
 import { SearchInput } from '@/components/ui/SearchInput';
@@ -97,7 +98,9 @@ export function TimelineScreen() {
           message={error.message}
           onRetry={() => void refetch()}
         />
-      ) : data && entries.length === 0 ? (
+      ) : !data ? (
+        <Waiting rows={8} tall />
+      ) : entries.length === 0 ? (
         <EmptyState icon={History} title="Nothing here yet" />
       ) : (
         byDay(entries).map(({ day, entries }) => (

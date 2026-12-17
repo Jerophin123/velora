@@ -8,6 +8,8 @@ export function Toaster() {
   const { toast, dismiss } = useToasts();
   // The button that sends a message is at the bottom too.
   const writing = useCompose((state) => state.activeId !== null);
+  // So are the buttons that answer a message.
+  const open = useCompose((state) => state.place !== null);
   const place = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -27,7 +29,7 @@ export function Toaster() {
       role="status"
       className={clsx(
         'pointer-events-none fixed inset-x-0 top-auto m-0 w-full justify-center overflow-visible bg-transparent open:flex',
-        writing ? 'bottom-32' : 'bottom-6',
+        writing ? 'bottom-32' : open ? 'bottom-20' : 'bottom-6',
       )}
     >
       <AnimatePresence mode="wait">

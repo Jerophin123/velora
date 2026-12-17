@@ -2,6 +2,7 @@ import { AlarmClock, Check, Reply, Trash2, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { WaitingPage } from '@/components/feedback/Handoff';
 import { Page } from '@/components/layout/Page';
 import { TextButton } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
@@ -39,7 +40,7 @@ export function FollowUpsScreen() {
       </div>
     );
   }
-  if (!list.data) return null;
+  if (!list.data) return <WaitingPage title="Follow-ups" />;
   return (
     <Page
       title="Follow-ups"
@@ -174,7 +175,11 @@ function Entry({ followUp, followUps, actions }: EntryProps) {
         <IconButton
           icon={Reply}
           label={waiting ? 'Write again' : 'Reply'}
-          onClick={() => void start(waiting ? 'replyAll' : 'reply', followUp.messageId)}
+          onClick={() =>
+            void actions
+              .showId(followUp.messageId)
+              .then(() => start(waiting ? 'replyAll' : 'reply', followUp.messageId))
+          }
         />
         <MenuButton icon={AlarmClock} label="Another time">
           {(close) => (

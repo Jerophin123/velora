@@ -23,7 +23,7 @@ accounts.
 | Stolen credentials                         | Windows Credential Manager, macOS Keychain or Secret Service. There is no fallback to a file     |
 | Intercepted connections                    | TLS 1.2 or 1.3 with certificate checks that cannot be turned off. STARTTLS never falls back      |
 | Forged browser sign-in                     | PKCE, `state`, a random port on `127.0.0.1`, the system browser                                 |
-| Scripts and tracking in HTML mail          | Sanitising, a sandbox, and a content policy as header and in the page. Remote images load only when asked for |
+| Scripts and tracking in HTML mail          | Sanitising, a sandbox, and a content policy as header and in the page. Style sheets keep only known properties, without imports or fonts. Remote images load only when asked for |
 | Hidden redirects in links                  | Only `http`, `https` and `mailto` links open, in the system browser                             |
 | Decrypted text leaking through images      | Encrypted messages never load remote images by themselves, not even from trusted senders         |
 | Dangerous attachments                      | Never opened. Names are cleaned; on Windows saved files carry the download mark                  |
@@ -36,7 +36,7 @@ accounts.
 | Mail that gives orders to the assistant     | See [below](#the-assistant-that-acts)                                                           |
 | A message sent twice                       | See [sending](../architecture/data-flow.md#sending)                                             |
 | Private details in logs                    | No content, addresses or secrets are logged; the desktop test searches the log for them          |
-| Tampered updates                           | The updater accepts only packages signed with the release key. Inactive without one              |
+| Tampered updates                           | The updater accepts only packages signed with the release key for the version that was offered |
 | Vulnerable dependencies                    | Lockfiles; `cargo deny` and `pnpm audit` in CI, weekly                                           |
 
 ## The assistant that acts

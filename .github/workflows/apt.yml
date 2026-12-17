@@ -1,5 +1,5 @@
 # Publishes the DEB packages of all releases as a signed apt repository on GitHub Pages, then installs
-# VELORA from it. The release workflow starts this.
+# VELORA from it. Also publishes the list in which installed copies find new versions. The release workflow starts this.
 name: Apt repository
 on:
   workflow_dispatch:
@@ -39,6 +39,16 @@ jobs:
         run: |
           gpg --batch --import <<< "$APT_SIGNING_KEY"
           scripts/build-apt-repository.sh debs site
+      - name: Add the list of the newest version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName')
+          # The first release came before VELORA could update itself.
+          if [ "$tag" != v0.1.0 ]; then
+            gh release download "$tag" --dir site --pattern updates.json
+            jq -e '.version' site/updates.json
+          fi
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

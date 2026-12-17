@@ -278,7 +278,7 @@ mod tests {
         let path = dir.path().join("velora.sqlite3");
         for _ in 0..2 {
             let db = Database::open(&path).await.unwrap();
-            assert_eq!(db.diagnostics().await.unwrap().schema_version, 5);
+            assert_eq!(db.diagnostics().await.unwrap().schema_version, 6);
             db.close().await;
         }
         assert!(!dir.path().join("velora.sqlite3-wal").exists());

@@ -3,6 +3,7 @@ import { Activity, RefreshCw } from 'lucide-react';
 import { useNavigation } from '@/app/router/navigation';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { Waiting } from '@/components/feedback/Handoff';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/Button';
 import { TimelineRow } from '@/features/timeline/TimelineRow';
@@ -29,6 +30,7 @@ export function DiagnosticsScreen() {
           onRetry={() => void refetch()}
         />
       )}
+      {!accounts && !error && <Waiting tall />}
       {accounts?.length === 0 && <EmptyState icon={Activity} title="No account connected" />}
       {accounts?.map((info) => (
         <Connection key={info.account.id} info={info} />

@@ -9,6 +9,54 @@ import { resetStores, start } from './start';
 
 beforeEach(resetStores);
 
+describe('updates', () => {
+  const offering = (handlers: Parameters<typeof fakeCore>[0]) =>
+    fakeCore({
+      ...handlers,
+      handlers: {
+        system_status: () => ({ ...READY, updates: 'here' }),
+        update_check: () => '0.2.0',
+        ...handlers?.handlers,
+      },
+    });
+
+  it('offers a new version, and saves what is being written before it installs', async () => {
+    const core = offering({ handlers: { update_install: () => null } });
+    const user = await start();
+    const notice = within(await screen.findByRole('region', { name: 'Update' }));
+    expect(notice.getByText('VELORA 0.2.0')).toBeVisible();
+    expect(core.calls('update_install')).toHaveLength(0);
+    await user.keyboard('c');
+    await user.type(await screen.findByLabelText('Subject'), 'Unfinished');
+    await user.click(notice.getByRole('button', { name: 'Update and restart' }));
+    await waitFor(() => expect(core.calls('update_install')).toHaveLength(1));
+    expect(core.world.drafts[0]?.content.subject).toBe('Unfinished');
+  });
+
+  it('does not look by itself when that is switched off', async () => {
+    const core = offering({});
+    core.world.settings.lookForUpdates = false;
+    const user = await start();
+    await user.keyboard('{Control>},{/Control}');
+    await user.click(await screen.findByRole('button', { name: 'About' }));
+    expect(await screen.findByText('VELORA has not looked yet.')).toBeVisible();
+    expect(core.calls('update_check')).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Look for updates' }));
+    expect(await screen.findByText('Version 0.2.0 is available.')).toBeVisible();
+  });
+
+  it('leaves updates to the system where a package manager owns VELORA', async () => {
+    const core = offering({
+      handlers: { system_status: () => ({ ...READY, updates: 'system' }) },
+    });
+    const user = await start();
+    await user.keyboard('{Control>},{/Control}');
+    await user.click(await screen.findByRole('button', { name: 'About' }));
+    expect(await screen.findByText(/come with the updates of your system/)).toBeVisible();
+    expect(core.calls('update_check')).toHaveLength(0);
+  });
+});
+
 describe('startup', () => {
   it('explains why the core could not start', async () => {
     const message = 'The local database is damaged.';

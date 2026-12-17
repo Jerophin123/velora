@@ -2,6 +2,7 @@
 //!
 //! **Responsibility:** reading received messages and making their HTML safe to show.
 
+mod css;
 mod html;
 
 use mail_parser::{
@@ -11,7 +12,7 @@ use velora_domain::{
     Address, CryptoKind, CryptoStatus, Envelope, ListInfo, ParsedAttachment, ParsedBody, now_ms,
 };
 
-pub use html::{sanitize, sanitize_outgoing};
+pub use html::{is_dark, sanitize, sanitize_outgoing};
 
 const PREVIEW_CHARS: usize = 160;
 

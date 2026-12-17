@@ -155,6 +155,7 @@ function Messages({ section, view, filter = 'all', empty, when }: MessagesProps)
       section={section}
       more={() => openView(view)}
       empty={error ? error.message : data?.length === 0 ? empty : null}
+      pending={!data}
     >
       {data?.map((message) => (
         <MessageLine
@@ -321,7 +322,7 @@ const EVERY_KIND = { kinds: [], accountId: null, person: '', since: null };
 function ActivityPart() {
   const openScreen = useNavigation((state) => state.openScreen);
   const { data: accounts = [] } = useQuery(accountsQuery);
-  const { data } = useInfiniteQuery(timelineQuery(EVERY_KIND, 20));
+  const { data, error } = useInfiniteQuery(timelineQuery(EVERY_KIND, 20));
   const now = useNow();
   // What lies ahead has sections of its own.
   const past = data?.pages[0]?.filter((entry) => entry.at <= now).slice(0, 6);
@@ -329,7 +330,8 @@ function ActivityPart() {
     <Part
       section="activity"
       more={() => openScreen('timeline')}
-      empty={past?.length === 0 ? 'Nothing has happened yet.' : null}
+      empty={error ? error.message : past?.length === 0 ? 'Nothing has happened yet.' : null}
+      pending={!past}
     >
       {past?.map((entry) => (
         <TimelineRow key={entry.key} entry={entry} accounts={accounts} />

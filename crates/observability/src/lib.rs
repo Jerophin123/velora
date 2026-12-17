@@ -63,6 +63,10 @@ pub fn init(directory: &Path, mirror_to_stderr: bool) -> Result<LogGuard, Loggin
     let (writer, worker) = tracing_appender::non_blocking(appender);
 
     let mut filter = EnvFilter::try_from_env(FILTER_ENV).unwrap_or_else(|_| DEFAULT_FILTER.into());
+    // It comments on the mistakes in the HTML of every other message.
+    if let Ok(directive) = "html5ever=error".parse() {
+        filter = filter.add_directive(directive);
+    }
     for library in CONFIDENTIAL {
         if let Ok(directive) = format!("{library}=warn").parse() {
             filter = filter.add_directive(directive);

@@ -8,6 +8,7 @@ use velora_application_services::{
     assistant::{AssistantTask, ChatRole, ChatTurn, RewriteStyle, WriteTone},
     compose::QuickReply,
     mail::MessageAction,
+    reading::Reading,
     workspace::{AttachmentPreview, CleanUp},
 };
 use velora_auth::{MemoryStore, OAuthClient, OAuthClients, Vault};
@@ -316,7 +317,7 @@ async fn encrypted_mail_round_trips_and_is_never_stored_readable() {
     assert!(matches!(crypto.signature, Some(SignatureStatus::Valid { .. })), "{crypto:?}");
     assert!(
         f.services
-            .message_document(&id, false, Default::default())
+            .message_document(&id, Reading::default())
             .await
             .unwrap()
             .unwrap()
@@ -353,12 +354,12 @@ async fn html_mail_is_served_with_a_strict_policy() {
          --b\r\nContent-Type: image/png\r\nContent-ID: <a@b>\r\n\r\nPNG\r\n--b--\r\n";
     f.server.deliver("INBOX", raw);
     let id = f.arrives(MailboxRole::Inbox, "Pictures").await;
-    let page = f.services.message_document(&id, false, Default::default()).await.unwrap().unwrap();
+    let page = f.services.message_document(&id, Reading::default()).await.unwrap().unwrap();
     assert!(!page.html.contains("<script>"));
     assert!(page.policy.contains("default-src 'none'; img-src 'self' data:;"), "{}", page.policy);
     assert!(
         f.services
-            .message_document(&id, true, Default::default())
+            .message_document(&id, Reading { images: true, ..Default::default() })
             .await
             .unwrap()
             .unwrap()
@@ -370,6 +371,32 @@ async fn html_mail_is_served_with_a_strict_policy() {
     assert!(!f.services.message_open(&id).await.unwrap().show_remote);
     f.services.sender_trust("n@x.example", true).await.unwrap();
     assert!(f.services.message_open(&id).await.unwrap().show_remote);
+}
+
+#[tokio::test]
+async fn mail_that_an_older_version_stored_is_read_again() {
+    let f = Fixture::with_account().await;
+    let raw = "From: n@x.example\r\nTo: ann@localhost\r\nSubject: Styled\r\nContent-Type: text/html\r\n\r\n\
+         <title>T</title><style>.a{color:#fff}</style><body bgcolor=\"#202020\"><p class=\"a\">Hi</p></body>\r\n";
+    f.server.deliver("INBOX", raw);
+    let id = f.arrives(MailboxRole::Inbox, "Styled").await;
+    let options =
+        sqlx::sqlite::SqliteConnectOptions::new().filename(f.dir.path().join("velora.sqlite3"));
+    let pool = sqlx::SqlitePool::connect_with(options).await.unwrap();
+    sqlx::query("UPDATE message_bodies SET html = '<p>Hi</p>', reading = 0")
+        .execute(&pool)
+        .await
+        .unwrap();
+    pool.close().await;
+    f.services.message_open(&id).await.unwrap();
+    let dark = Reading { dark: true, ..Default::default() };
+    let page = f.services.message_document(&id, dark).await.unwrap().unwrap().html;
+    assert!(page.contains("<style>.a{color:#fff;}</style><body bgcolor=\"#202020\">"), "{page}");
+    assert!(!page.contains("invert("), "a dark message stays as it is");
+    f.server.deliver("INBOX", &raw.replace("#202020", "#fafafa").replace("Styled", "Light"));
+    let id = f.arrives(MailboxRole::Inbox, "Light").await;
+    let page = f.services.message_document(&id, dark).await.unwrap().unwrap().html;
+    assert!(page.contains("invert("));
 }
 
 #[tokio::test]

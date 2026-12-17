@@ -40,6 +40,7 @@ database as it was. A database from a newer version is refused.
 | 3       | Unencrypted servers, and a separate sign-in for outgoing mail                  |
 | 4       | Categories and priorities, sender preferences, follow-ups, activity, rule history |
 | 5       | Senders that are not spam; has all mail sorted again, with headers that were never read |
+| 6       | Which version read the text and HTML of a message, so that older ones are read again when opened |
 
 To add one, create the next numbered file, raise the version in the tests of
 `crates/storage/src/database.rs`, and test the upgrade with data from the version before, like

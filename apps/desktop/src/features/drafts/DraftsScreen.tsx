@@ -3,6 +3,7 @@ import { FileText, Paperclip } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { WaitingPage } from '@/components/feedback/Handoff';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/Button';
 import { Confirm } from '@/components/ui/Confirm';
@@ -27,7 +28,7 @@ export function DraftsScreen() {
       </div>
     );
   }
-  if (!data) return null;
+  if (!data) return <WaitingPage title="Drafts" />;
   const outbox = data.filter((draft) => draft.state !== 'editing');
   const drafts = data.filter((draft) => draft.state === 'editing');
   return (

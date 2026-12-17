@@ -5,15 +5,12 @@ import {
   ChevronDown,
   ChevronUp,
   Ellipsis,
-  Forward,
   Expand,
   Inbox,
   Mail,
   MailOpen,
   OctagonAlert,
   Minimize2,
-  Reply,
-  ReplyAll,
   Star,
   Trash2,
 } from 'lucide-react';
@@ -21,23 +18,25 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigation } from '@/app/router/navigation';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { Handoff, ReaderSkeleton } from '@/components/feedback/Handoff';
 import { IconButton } from '@/components/ui/IconButton';
 import { MenuItem, MenuLine } from '@/components/ui/Menu';
 import { MenuButton } from '@/components/ui/MenuButton';
 import { AssistantMenu, AssistantPanel } from '@/features/assistant/AssistantPanel';
 import { useAssistant } from '@/features/assistant/useAssistant';
-import { useCompose } from '@/features/compose/composeStore';
 import { DeleteForever } from '@/features/inbox/DeleteForever';
 import { ActionMenus, type OpenMenu } from '@/features/mail/ActionMenus';
 import type { Actions } from '@/features/mail/useActions';
 import { useSettings } from '@/features/settings/useSettings';
 import { keyLabel, useKeys } from '@/features/shortcuts/shortcuts';
+import { useDark } from '@/hooks/useDark';
 import { attempt, messageOf } from '@/lib/api/attempt';
 import { messageQuery, refresh } from '@/lib/api/mail';
 import { call } from '@/lib/tauri/bridge';
 import { useToasts } from '@/stores/toasts';
 import type { MailboxRole } from '@/types/generated/MailboxRole';
 import type { MessageDetail } from '@/types/generated/MessageDetail';
+import { BelowMessage, useAnswering } from './BelowMessage';
 import { HeadersDialog } from './HeadersDialog';
 import { MessageBody } from './MessageBody';
 import { MessageHeader } from './MessageHeader';
@@ -75,8 +74,15 @@ export function MessageReader(props: MessageReaderProps) {
       </section>
     );
   }
-  // Reading from the local database takes a frame or two.
-  if (!data) return <section aria-label="Message" aria-busy className="min-w-0 flex-1" />;
+  if (!data) {
+    return (
+      <section aria-label="Message" className="flex min-w-0 flex-1">
+        <Handoff pending skeleton={<ReaderSkeleton />}>
+          {null}
+        </Handoff>
+      </section>
+    );
+  }
   return <Opened {...props} message={data.detail} showRemote={data.showRemote} />;
 }
 
@@ -85,11 +91,16 @@ function Opened(props: MessageReaderProps & { message: MessageDetail; showRemote
   const fetching = useBody(message);
   const [remoteOnce, setRemoteOnce] = useState(false);
   const [plain, setPlain] = useState(false);
+  const darkTheme = useDark();
+  const [original, setOriginal] = useState(false);
   const [showHeaders, setShowHeaders] = useState(false);
   const [replying, setReplying] = useState(false);
   const { assistant: mode } = useSettings();
   const assistant = useAssistant();
+  const { answering, covered } = useAnswering(message.id);
   const asking = { messageId: message.id, assistant, replying, onReplying: setReplying };
+
+  const remoteBlocked = message.hasRemoteContent && !props.showRemote && !remoteOnce && !plain;
 
   return (
     <article aria-label={message.subject || 'No subject'} className="flex min-w-0 flex-1 flex-col">
@@ -97,24 +108,34 @@ function Opened(props: MessageReaderProps & { message: MessageDetail; showRemote
         {...props}
         plain={plain}
         onPlain={setPlain}
+        original={darkTheme && message.hasHtml && !plain ? original : null}
+        onOriginal={setOriginal}
         onShowHeaders={() => setShowHeaders(true)}
         assistant={
           mode !== 'off' && !message.crypto?.encrypted ? <AssistantMenu {...asking} /> : null
         }
       />
       {mode !== 'off' && <AssistantPanel {...asking} />}
-      <MessageHeader
-        message={message}
-        actions={props.actions}
-        remoteBlocked={message.hasRemoteContent && !props.showRemote && !remoteOnce && !plain}
-        onShowRemote={() => setRemoteOnce(true)}
-      />
-      <MessageBody
-        message={message}
-        images={props.showRemote || remoteOnce}
-        plain={plain}
-        fetching={fetching}
-      />
+      {/* Only hidden, so that it is as it was when the answer gives the room back. */}
+      <div className="flex min-h-0 flex-1 flex-col [&[hidden]]:hidden" hidden={covered}>
+        <MessageHeader
+          message={message}
+          actions={props.actions}
+          compact={answering}
+          remoteBlocked={remoteBlocked}
+          onShowRemote={() => setRemoteOnce(true)}
+        />
+        <MessageBody
+          message={message}
+          images={props.showRemote || remoteOnce}
+          plain={plain}
+          dark={darkTheme && !original}
+          remoteBlocked={remoteBlocked}
+          onShowRemote={() => setRemoteOnce(true)}
+          fetching={fetching}
+        />
+      </div>
+      <BelowMessage message={message} />
       {showHeaders && <HeadersDialog id={message.id} onClose={() => setShowHeaders(false)} />}
     </article>
   );
@@ -153,6 +174,9 @@ interface ToolbarProps extends MessageReaderProps {
   message: MessageDetail;
   plain: boolean;
   onPlain: (plain: boolean) => void;
+  /** Whether a darkened message has its own colours. `null` if it is not darkened. */
+  original: boolean | null;
+  onOriginal: (original: boolean) => void;
   onShowHeaders: () => void;
   assistant: ReactNode;
 }
@@ -167,7 +191,6 @@ function Toolbar({
   onMenu,
   ...props
 }: ToolbarProps) {
-  const start = useCompose((state) => state.start);
   const { openMessage, reading, setReading } = useNavigation();
   const keys = useKeys();
   const ids = [message.id];
@@ -248,6 +271,14 @@ function Toolbar({
                   Show as plain text
                 </MenuItem>
               )}
+              {props.original !== null && (
+                <MenuItem
+                  checked={props.original}
+                  onSelect={then(() => props.onOriginal(!props.original))}
+                >
+                  Show original colours
+                </MenuItem>
+              )}
               <MenuLine />
               <MenuItem onSelect={then(props.onShowHeaders)}>Show headers</MenuItem>
               <MenuItem onSelect={then(() => void save(call('message_save', { id: message.id })))}>
@@ -264,24 +295,6 @@ function Toolbar({
           label={reading ? 'Show everything again' : 'Read without distractions'}
           shortcut={keyLabel(keys.reading)}
           onClick={() => setReading(!reading)}
-        />
-        <IconButton
-          icon={Reply}
-          label="Reply"
-          shortcut={keyLabel(keys.reply)}
-          onClick={() => void start('reply', message.id)}
-        />
-        <IconButton
-          icon={ReplyAll}
-          label="Reply to all"
-          shortcut={keyLabel(keys.replyAll)}
-          onClick={() => void start('replyAll', message.id)}
-        />
-        <IconButton
-          icon={Forward}
-          label="Forward"
-          shortcut={keyLabel(keys.forward)}
-          onClick={() => void start('forward', message.id)}
         />
         {index !== -1 && (
           <>

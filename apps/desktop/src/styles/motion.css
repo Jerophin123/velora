@@ -183,6 +183,12 @@
   pointer-events: none;
 }
 
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer::after,
 .skeleton::after {
   content: '';
   position: absolute;

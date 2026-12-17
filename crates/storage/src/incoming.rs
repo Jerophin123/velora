@@ -30,6 +30,9 @@ struct MailboxRow {
     sync_state: Option<String>,
 }
 
+/// Raise this when messages are read differently, so that stored ones are read again.
+pub(crate) const READING: i64 = 1;
+
 impl From<MailboxRow> for StoredMailbox {
     fn from(row: MailboxRow) -> Self {
         Self {
@@ -417,14 +420,15 @@ impl Database {
         // Deleted while it was downloading.
         let Some((rid, subject, from_name, from_email, recipients)) = row else { return Ok(()) };
         sqlx::query(
-            "INSERT OR REPLACE INTO message_bodies (message_id, text, html, has_remote_content, crypto)
-             VALUES (?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO message_bodies (message_id, text, html, has_remote_content, crypto, reading)
+             VALUES (?, ?, ?, ?, ?, ?)",
         )
         .bind(id.as_str())
         .bind(&body.text)
         .bind(&body.html)
         .bind(body.has_remote_content)
         .bind(body.crypto.as_ref().map(serde_json::to_string).transpose()?)
+        .bind(READING)
         .execute(&mut *tx)
         .await?;
         sqlx::query("DELETE FROM attachments WHERE message_id = ?")

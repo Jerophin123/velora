@@ -69,7 +69,14 @@ export function useCoreEvents() {
         const id = news.replyTo;
         if (id) {
           show('Time to reply.', {
-            action: { label: 'Reply', run: () => void compose.start('reply', id) },
+            action: {
+              label: 'Reply',
+              run: () => {
+                openView(INBOX);
+                openMessage(id);
+                void compose.start('reply', id);
+              },
+            },
           });
           break;
         }

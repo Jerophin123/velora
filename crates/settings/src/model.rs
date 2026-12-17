@@ -227,6 +227,8 @@ settings! {
     focus_until: i64 = 0,
     /// Closing the window leaves VELORA running, so that mail keeps arriving.
     keep_running: bool = false,
+    /// Asks once a day whether there is a newer version. Never installs one.
+    look_for_updates: bool = true,
     /// How long a message waits before it is really sent.
     undo_send_seconds: u8 = 8,
     assistant: AssistantMode = AssistantMode::Off,
@@ -397,6 +399,7 @@ mod tests {
             setup_step: Some(SetupStep::Done),
             notifications: Some(false),
             keep_running: Some(true),
+            look_for_updates: Some(false),
             undo_send_seconds: Some(30),
             reading_pane: Some(ReadingPane::Bottom),
             reading_size: Some(ReadingSize::Large),

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, Info } from 'lucide-react';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { WaitingPage } from '@/components/feedback/Handoff';
 import { Page } from '@/components/layout/Page';
 import { Banner, TextButton } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
@@ -32,7 +33,7 @@ export function ScheduledScreen() {
       </div>
     );
   }
-  if (!data) return null;
+  if (!data) return <WaitingPage title="Scheduled" />;
   const waiting = data
     .filter((draft) => draft.state === 'queued' && draft.sendAt !== null)
     .toSorted((a, b) => (a.sendAt ?? 0) - (b.sendAt ?? 0));

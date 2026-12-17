@@ -4,6 +4,7 @@ import { useDeferredValue, useState } from 'react';
 import { useNavigation } from '@/app/router/navigation';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { Waiting } from '@/components/feedback/Handoff';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
@@ -60,13 +61,15 @@ function PeopleList() {
           message={error.message}
           onRetry={() => void refetch()}
         />
-      ) : people?.length === 0 ? (
+      ) : !people ? (
+        <Waiting rows={8} tall />
+      ) : people.length === 0 ? (
         <EmptyState icon={UsersRound} title={typed ? 'No matches' : 'Nobody here yet'}>
           {!typed && 'People appear here once you exchange mail with them, or when you add them.'}
         </EmptyState>
       ) : (
         <ul aria-label="People" className="divide-y divide-line border-y border-line">
-          {people?.map(({ address, ...person }) => {
+          {people.map(({ address, ...person }) => {
             const facts = [
               person.contact && 'Contact',
               person.received > 0 && `${person.received} received`,

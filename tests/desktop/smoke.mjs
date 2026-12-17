@@ -661,6 +661,139 @@ try {
     await page.keyboard.press("Escape");
   });
 
+  await step(
+    "styled mail keeps its look and follows the dark theme",
+    async () => {
+      const html = (subject, body) =>
+        [
+          "From: Garden News <news@garden.example>",
+          "To: ann@localhost",
+          `Subject: ${subject}`,
+          `Message-ID: <${subject.replaceAll(" ", "-")}@garden.example>`,
+          `Date: ${new Date().toUTCString()}`,
+          "MIME-Version: 1.0",
+          "Content-Type: text/html; charset=utf-8",
+          "",
+          body,
+          "",
+        ].join("\r\n");
+      const styles =
+        ".card{background:#ffffff;border-radius:12px;padding:28px;max-width:520px;margin:24px auto}.button{display:inline-block;background:#1f6b3f;color:#ffffff;padding:12px 22px;border-radius:8px;text-decoration:none}.hidden{display:none}h1{color:#1f3d2b}@media (prefers-color-scheme: dark){.card{background:#ff0000}}";
+      await server.ask({
+        do: "deliver",
+        raw: html(
+          "Spring in the garden",
+          `<html><head><title>Not for reading</title><style>${styles}</style></head><body style="margin:0;background-color:#eef3ee;font-family:Georgia,serif"><div class="hidden">Preheader</div><div class="card"><h1>Spring in the garden</h1><p>The first seeds can go out now. Keep a fleece ready for cold nights.</p>${"<p>Water in the morning.</p>".repeat(12)}<img src="https://garden.example/a.jpg" width="460" height="160" alt="Tulips in a row"><p><a class="button" href="https://garden.example/">Read more</a></p></div></body></html>`,
+        ),
+      });
+      await server.ask({
+        do: "deliver",
+        raw: html(
+          "Only a picture",
+          '<body><a href="https://garden.example/"><img src="https://garden.example/b.jpg" width="600" height="700"></a></body>',
+        ),
+      });
+      const frame = page.frameLocator('iframe[title="Message text"]');
+      const look = () =>
+        frame.locator("body").evaluate((body) => ({
+          filter: getComputedStyle(body.parentElement).filter,
+          card: getComputedStyle(body.querySelector(".card")).backgroundColor,
+          hidden: getComputedStyle(body.querySelector(".hidden")).display,
+          text: body.innerText,
+        }));
+      await page.getByRole("option", { name: /Spring in the garden/ }).click();
+      await frame
+        .getByRole("heading", { name: "Spring in the garden" })
+        .waitFor();
+      const dark = await look();
+      assert.match(dark.filter, /invert/);
+      assert.equal(dark.card, "rgb(255, 255, 255)");
+      assert.equal(dark.hidden, "none");
+      assert.doesNotMatch(dark.text, /Not for reading/);
+      await sleep(600);
+      await shot(page, "27-styled-dark");
+      await page
+        .getByRole("button", { name: "More", exact: true })
+        .last()
+        .click();
+      await page
+        .getByRole("menuitemcheckbox", { name: "Show original colours" })
+        .click();
+      await frame
+        .getByRole("heading", { name: "Spring in the garden" })
+        .waitFor();
+      assert.equal((await look()).filter, "none");
+      await sleep(600);
+      await shot(page, "27-styled-original");
+      await page.getByRole("option", { name: /Only a picture/ }).click();
+      await page.getByText("This message consists of images").waitFor();
+      await sleep(600);
+      await shot(page, "27-images-only");
+    },
+  );
+
+  await step("an answer is written below its message", async () => {
+    await page.getByRole("option", { name: /Spring in the garden/ }).click();
+    const article = page.getByRole("article");
+    await article.locator("iframe").waitFor();
+    await sleep(600);
+    for (const name of ["Reply", "Reply to all", "Forward"])
+      await article.getByRole("button", { name, exact: true }).waitFor();
+    await shot(page, "28-answer-buttons");
+    const answer = article.getByRole("region", { name: "Your answer" });
+    const text = answer.getByRole("textbox", { name: "Message" });
+    await article.getByRole("button", { name: "Reply", exact: true }).click();
+    // The cursor is in the text at once.
+    await text.and(page.locator(":focus")).waitFor();
+    await page.keyboard.type("Thank you, I will wait a week.");
+    await sleep(300);
+    await shot(page, "28-answer");
+    const message = await article.locator("iframe").boundingBox();
+    const below = await answer.boundingBox();
+    assert.ok(below.y >= message.y + message.height, "it is not below");
+    assert.ok(message.height > 100, "the message cannot be read");
+    assert.equal(await page.getByRole("dialog").count(), 0);
+
+    await page.setViewportSize({ width: 900, height: 600 });
+    await sleep(300);
+    await shot(page, "28-answer-small");
+    const send = answer.getByRole("button", { name: "Send", exact: true });
+    for (const one of [
+      send,
+      answer.getByRole("button", { name: "Delete draft" }),
+    ]) {
+      const box = await one.boundingBox();
+      assert.ok(
+        box.y + box.height < 600 && box.x + box.width < 900,
+        "a button is out of sight",
+      );
+    }
+    await page.setViewportSize({ width: 1280, height: 820 });
+
+    // Into a window and on, at the same words.
+    await answer.getByRole("button", { name: "Open in a window" }).click();
+    const panel = page.getByRole("dialog", { name: "New message" });
+    await panel.getByText("Thank you, I will wait a week.").waitFor();
+    await panel.getByRole("button", { name: "Save and close" }).click();
+    await panel.waitFor({ state: "detached" });
+    await shot(page, "28-answer-draft");
+    await article.getByRole("button", { name: "Continue writing" }).click();
+    await text.getByText("Thank you, I will wait a week.").waitFor();
+    await send.click();
+    await answer.waitFor({ state: "hidden" });
+    await eventually(
+      async () =>
+        (await server.ask({ do: "sent" })).some((mail) =>
+          mail.to.includes("news@garden.example"),
+        ),
+      "the answer is sent",
+    );
+    await article
+      .getByRole("list", { name: "Newer messages" })
+      .waitFor({ timeout: 20000 });
+    await shot(page, "28-answered");
+  });
+
   await step("only the places in the sidebar scroll", async () => {
     const main = page.getByRole("navigation", { name: "Main" });
     const fixed = [
@@ -1119,6 +1252,48 @@ try {
       await empty.close();
     },
   );
+
+  await step("offers an update and refuses a changed package", async () => {
+    // Made with the real key, for other bytes than the server sends.
+    const signature =
+      "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTaUpaL2gvTWxaSTQxSmRqb2c0Ung3QkdMZ1ZxZGtCdzArM3dKRWNlZlhtbVBhWVFnSWZvNXBobWNFbC9XR2liR3Y0dmpGWE9ka2l1YnZ3T3c5TnZBT2pJamk4ai9CT0FJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTM3NDU3CWZpbGU6cGFja2FnZS50eHQJdmVyc2lvbjo5LjkuOQpsSlk3SVErZmkrd2dDUXhqaWJZK2xNdlZvd2N3bGNQa1RGcis0TnpTV1JFNjRybDk2aEZFSGZuVjdubFl6MDJXQTJjYmVhU05Hdy90S2E2a2F2QzlBQT09Cg==";
+    let version = "0.0.1";
+    let downloads = 0;
+    const site = createWebServer((request, response) => {
+      if (request.url === "/updates.json") {
+        const url = `http://127.0.0.1:${site.address().port}/package`;
+        const platforms = { "windows-x86_64": { signature, url } };
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify({ version, platforms }));
+      } else {
+        downloads += 1;
+        response.end("not the package that was signed");
+      }
+    }).listen(0, "127.0.0.1");
+    await once(site, "listening");
+    const app = await launch(profile, {
+      updates: `http://127.0.0.1:${site.address().port}/updates.json`,
+    });
+    const { page } = app;
+    current = page;
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "About" }).click();
+    await page.getByText("You have the latest version.").waitFor();
+    version = "9.9.9";
+    await page.getByRole("button", { name: "Look for updates" }).click();
+    const notice = page.getByRole("region", { name: "Update" });
+    await notice.getByText("VELORA 9.9.9").waitFor();
+    await shot(page, "29-update");
+    await notice.getByRole("button", { name: "Update and restart" }).click();
+    await notice
+      .getByRole("alert")
+      .getByText(/Nothing was changed/)
+      .waitFor();
+    assert.equal(downloads, 1);
+    await shot(page, "29-update-refused");
+    await app.close();
+    site.close();
+  });
 
   await step(
     "explains a damaged database and leaves the file alone",

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigation } from '@/app/router/navigation';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { WaitingPage } from '@/components/feedback/Handoff';
 import { Page } from '@/components/layout/Page';
 import { Confirm } from '@/components/ui/Confirm';
 import { IconButton } from '@/components/ui/IconButton';
@@ -57,7 +58,7 @@ export function NewslettersScreen() {
       </div>
     );
   }
-  if (!data) return null;
+  if (!data) return <WaitingPage wide title="Newsletters" />;
   const search = typed.trim().toLowerCase();
   const senders = data
     .filter(({ sender }) => `${sender.name} ${sender.email}`.toLowerCase().includes(search))

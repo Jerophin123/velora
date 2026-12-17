@@ -250,6 +250,16 @@ impl Database {
     }
 
     /// Sanitised HTML for the message frame.
+    /// Whether an older version read this message, and would read it differently now.
+    pub async fn body_outdated(&self, id: &MessageId) -> Result<bool> {
+        let reading: Option<i64> =
+            sqlx::query_scalar("SELECT reading FROM message_bodies WHERE message_id = ?")
+                .bind(id.as_str())
+                .fetch_optional(self.reader())
+                .await?;
+        Ok(reading.is_some_and(|reading| reading < crate::incoming::READING))
+    }
+
     pub async fn message_html(&self, id: &MessageId) -> Result<Option<String>> {
         let html: Option<Option<String>> =
             sqlx::query_scalar("SELECT html FROM message_bodies WHERE message_id = ?")

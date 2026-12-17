@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { IconButton } from '@/components/ui/IconButton';
 import { draftsQuery } from '@/lib/api/mail';
@@ -16,7 +17,7 @@ const DraftEditor = lazy(() =>
 
 /** The draft on screen, above the ones that were put aside. */
 export function ComposePanel() {
-  const { activeId, openIds } = useCompose();
+  const { activeId, openIds, below, large } = useCompose();
   const aside = openIds.filter((id) => id !== activeId);
   const chat = useChat((state) => state.open);
   return (
@@ -28,7 +29,9 @@ export function ComposePanel() {
       {/* One cell for both, so that a panel that leaves does not push the next one away. The
           "popLayout" of Motion would add a style element, which the security policy forbids. */}
       <div className="grid min-h-0 grid-rows-[minmax(0,1fr)] justify-items-end">
-        <AnimatePresence>{activeId && <Panel key={activeId} id={activeId} />}</AnimatePresence>
+        <AnimatePresence>
+          {activeId && <Panel key={activeId} id={activeId} below={below} large={large} />}
+        </AnimatePresence>
       </div>
       {aside.length > 0 && <Aside ids={aside} />}
     </div>
@@ -66,9 +69,36 @@ function Aside({ ids }: { ids: string[] }) {
   );
 }
 
-function Panel({ id }: { id: string }) {
-  const [large, setLarge] = useState(false);
+interface PanelProps {
+  id: string;
+  below: string | null;
+  large: boolean;
+}
+
+/**
+ * The editor lives in an element of its own that is moved between the open message and a window.
+ * So nothing that is being written is lost or loaded again when it moves.
+ */
+function Panel({ id, below, large }: PanelProps) {
   const forget = useCompose((state) => state.forget);
+  const place = useCompose((state) => state.place);
+  const frame = useRef<HTMLElement>(null);
+  const [host] = useState(() => {
+    const element = document.createElement('div');
+    element.className = 'flex min-h-0 flex-1 flex-col';
+    return element;
+  });
+  const inline = below !== null;
+  const target = inline && place?.message === below ? place.element : null;
+  useLayoutEffect(() => {
+    const parent = inline ? target : frame.current;
+    if (!parent || host.parentElement === parent) return;
+    parent.append(host);
+    // Moving an element takes the cursor out of it.
+    host.querySelector<HTMLElement>('[contenteditable=true], textarea')?.focus();
+  }, [host, inline, target]);
+  useLayoutEffect(() => () => host.remove(), [host]);
+
   const { data, error } = useQuery({
     queryKey: ['draft', id],
     queryFn: () => call('draft_get', { id }),
@@ -77,32 +107,39 @@ function Panel({ id }: { id: string }) {
     gcTime: 0,
   });
   return (
-    <motion.section
-      role="dialog"
-      aria-label="New message"
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 8 }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
-      data-large={large || undefined}
-      className="pointer-events-auto col-start-1 row-start-1 flex h-[620px] max-h-full min-h-0 w-[min(620px,calc(100vw-40px))] shrink flex-col rounded-panel bg-raised shadow-float data-large:h-[calc(100vh-40px-var(--window-bar-height,0px))] data-large:w-[min(960px,calc(100vw-40px))]"
-    >
-      {data ? (
-        <Suspense>
-          <DraftEditor draft={data} large={large} onLarge={setLarge} />
-        </Suspense>
-      ) : (
-        error && (
-          <>
-            <header className="flex justify-end p-2">
-              <IconButton icon={X} label="Close" onClick={() => forget(id)} />
-            </header>
-            <div className="m-auto p-6">
-              <ErrorState title="This draft could not be opened" message={error.message} />
-            </div>
-          </>
-        )
+    <>
+      {!inline && (
+        <motion.section
+          ref={frame}
+          role="dialog"
+          aria-label="New message"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 8 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+          data-large={large || undefined}
+          className="pointer-events-auto col-start-1 row-start-1 flex h-[620px] max-h-full min-h-0 w-[min(620px,calc(100vw-40px))] shrink flex-col rounded-panel bg-raised shadow-float data-large:h-[calc(100vh-40px-var(--window-bar-height,0px))] data-large:w-[min(960px,calc(100vw-40px))]"
+        />
       )}
-    </motion.section>
+      {createPortal(
+        data ? (
+          <Suspense>
+            <DraftEditor draft={data} large={large} inline={inline} />
+          </Suspense>
+        ) : (
+          error && (
+            <>
+              <header className="flex justify-end p-2">
+                <IconButton icon={X} label="Close" onClick={() => forget(id)} />
+              </header>
+              <div className="m-auto p-6">
+                <ErrorState title="This draft could not be opened" message={error.message} />
+              </div>
+            </>
+          )
+        ),
+        host,
+      )}
+    </>
   );
 }

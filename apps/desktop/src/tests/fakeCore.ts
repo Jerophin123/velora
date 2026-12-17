@@ -57,6 +57,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   quietUntil: 7 * 60,
   focusUntil: 0,
   keepRunning: false,
+  lookForUpdates: true,
   undoSendSeconds: 8,
   assistant: 'off',
   assistantService: 'openAi',
@@ -71,7 +72,7 @@ export const READY: SystemStatus = {
   os: 'linux',
   arch: 'x86_64',
   core: { state: 'ready', schemaVersion: 4, sqliteVersion: '3.50.0' },
-  updates: false,
+  updates: 'off',
 };
 
 const ACCOUNT: Account = {

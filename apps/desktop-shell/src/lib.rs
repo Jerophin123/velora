@@ -17,7 +17,7 @@ use std::process::ExitCode;
 use commands::{
     account_commands as account, compose_commands as compose, file_commands as file,
     mail_commands as mail, settings_commands as settings, system_commands as system,
-    workspace_commands as workspace,
+    update_commands as update, workspace_commands as workspace,
 };
 use tauri::RunEvent;
 
@@ -28,13 +28,11 @@ pub fn run() -> ExitCode {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![lifecycle::HIDDEN]),
         ));
-    if system::updates_configured() {
-        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
-    }
     // An overridden data directory is an isolated profile: it may run next to the normal one, and
     // must not read or write the normal profile's window position.
     if data_dir.is_none() {
@@ -44,6 +42,11 @@ pub fn run() -> ExitCode {
             }))
             .plugin(lifecycle::window_state_plugin());
     }
+
+    #[cfg_attr(not(feature = "test-support"), expect(unused_mut))]
+    let mut context = tauri::generate_context!();
+    #[cfg(feature = "test-support")]
+    update::use_test_address(context.config_mut());
 
     let app = builder
         .register_asynchronous_uri_scheme_protocol(message_frame::SCHEME, message_frame::serve)
@@ -151,12 +154,17 @@ pub fn run() -> ExitCode {
             system::notice_test,
             system::notice_settings_open,
             system::system_status,
-            system::update_check,
-            system::update_install,
+            update::update_check,
+            update::update_install,
         ])
         .on_window_event(lifecycle::window_event)
-        .setup(move |app| lifecycle::start(app, data_dir))
-        .build(tauri::generate_context!());
+        .setup(move |app| {
+            lifecycle::start(app, data_dir)?;
+            #[cfg(feature = "test-support")]
+            update::install_for_test(app.handle());
+            Ok(())
+        })
+        .build(context);
 
     match app {
         Ok(app) => {

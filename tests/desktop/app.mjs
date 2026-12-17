@@ -117,7 +117,7 @@ function whyOpen(pid, profile) {
 }
 
 /** `settle: false` hands over the page as it starts, for measuring. */
-export async function launch(profile, { settle = true } = {}) {
+export async function launch(profile, { settle = true, updates } = {}) {
   const port = await freePort();
   const started = Date.now();
   const child = spawn(EXE, {
@@ -125,6 +125,7 @@ export async function launch(profile, { settle = true } = {}) {
       ...process.env,
       VELORA_DATA_DIR: profile,
       VELORA_TEST_ROOT: certificate,
+      ...(updates && { VELORA_TEST_UPDATES: updates }),
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
     },
   });

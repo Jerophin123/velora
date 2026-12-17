@@ -18,13 +18,13 @@ export async function sendDraft(
 ) {
   const sendAt = at ?? (undoSeconds > 0 ? Date.now() + undoSeconds * 1000 : null);
   await call('draft_send', { id, sendAt });
-  const { forget, openDraft } = useCompose.getState();
+  const { forget, openDraft, below } = useCompose.getState();
   forget(id);
   await refresh(client, 'drafts');
   const undo = async () => {
     const back = await attempt(call('draft_unsend', { id }));
     await refresh(client, 'drafts');
-    if (back) openDraft(id);
+    if (back) openDraft(id, below);
   };
   useToasts
     .getState()
