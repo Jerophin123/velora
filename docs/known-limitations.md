@@ -22,7 +22,7 @@
 | Encryption  | The local database and files are not encrypted; see the [threat model](security/threat-model.md)   |
 | Old servers | TLS 1.0 and 1.1, self-signed certificates, CRAM-MD5, APOP, Kerberos and NTLM                       |
 | Providers   | Gmail and Microsoft are used through IMAP and SMTP, not their own APIs. Exchange (EWS) is not supported. No POP3 preset for Microsoft |
-| Updates     | An update has not been installed from a real release yet. Version 0.1.0 cannot update itself. There is no server for RPM packages |
+| Updates     | Version 0.1.0 cannot update itself. Updating was tried on Windows (x64) and macOS (Apple silicon), not on ARM64 Windows, Intel Macs or with the AppImage. There is no server for RPM packages |
 | Integration | VELORA does not register itself for `mailto:` links from other programs                            |
 | Integration | On macOS, saved attachments do not get the quarantine mark. On Windows they get the equivalent     |
 | Notifications | Reply and buttons exist only on Windows. Elsewhere notifications are shown without them, and without a sound of their own |

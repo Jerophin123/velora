@@ -86,6 +86,7 @@ jobs:
           apt-get update --error-on=any
           apt-get install -y velora xvfb xauth dbus imagemagick
           apt-cache policy velora
-          apt-cache policy velora | grep -q 'jerophin123.github.io/velora'
+          # Reads to the end: stopping early would break the pipe, and the step with it.
+          apt-cache policy velora | grep 'jerophin123.github.io/velora' > /dev/null
       - shell: bash
         run: scripts/check-linux-start.sh velora
