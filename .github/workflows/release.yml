@@ -47,7 +47,7 @@ jobs:
       - name: Collect the packages
         run: |
           mkdir packages
-          find target/${{ matrix.target }}/release/bundle -type f \( -name '*.msi' -o -name '*-setup.exe' \
+          find target/${{ matrix.target }}/release/bundle -type f -name 'VELORA*' \( -name '*.msi' -o -name '*-setup.exe' \
             -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) -exec cp {} packages/ \;
           ls -l packages
       - uses: actions/upload-artifact@v7

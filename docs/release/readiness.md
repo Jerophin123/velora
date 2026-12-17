@@ -50,8 +50,8 @@ Details are in [Protocols](../architecture/protocols.md).
 | Platform | Built | Run | Packages                                                         |
 | -------- | ----- | --- | ---------------------------------------------------------------- |
 | Windows  | Yes   | Yes | MSI 13.2 MB and setup 9.4 MB, **unsigned**. Built on 17 December but **not installed**; the setup of 16 December was installed, started, closed and removed |
-| macOS    | No    | No  | CI configured, never run                                         |
-| Linux    | No    | No  | CI configured, never run                                         |
+| macOS    | Yes   | Started | DMG for Apple silicon and Intel, **not notarised**. Built by CI, the Intel one never started |
+| Linux    | Yes   | Started | DEB, RPM and AppImage for x64 and ARM. CI installs and starts them on Ubuntu, Debian and Fedora |
 
 ## Tests
 
@@ -127,7 +127,7 @@ There has been no outside review.
    accounts do not work at all. Google requires a paid security assessment for public use.
 2. Provide accounts made for testing, so that the [live test](../testing/strategy.md#real-accounts) can
    run against each provider.
-3. Get the GitHub builds for macOS and Linux to pass, and try the packages they make.
+3. Try the packages for macOS and Linux with real mail. CI only starts them.
 4. Obtain a Windows signing certificate and an Apple developer account.
 5. Choose a licence, a security contact and the final application identifier. Complete the marked places
    in the [legal documents](../legal/privacy.md) and have a lawyer check them.

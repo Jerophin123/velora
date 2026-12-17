@@ -1,6 +1,8 @@
 # Releasing
 
-`scripts/package.sh` and CI produce **unsigned** installers for testing.
+`scripts/package.sh` and CI produce **unsigned** installers for testing. Pushing to a `release/` branch builds
+them for every system and tries those for Linux; a tag such as `v0.1.0` also publishes them as a pre-release,
+with the notes in `docs/release/notes`.
 
 ## Before the first public release
 
@@ -14,7 +16,7 @@
 | A Windows signing certificate      | Owner       | `bundle.windows.signCommand` in `tauri.conf.json`                 |
 | An Apple developer account         | Owner       | Signing and notarisation through `APPLE_*` variables              |
 | An update key and address          | Owner       | Below                                                             |
-| Green CI on three platforms        | Maintainer  | Needs a GitHub repository                                         |
+| Green CI on three platforms        | Maintainer  | See the Actions page                                              |
 | A pass with real accounts          | Maintainer  | [Live test](../testing/strategy.md#real-accounts)                 |
 
 Keep every key in the CI's secret store, never in the repository.

@@ -55,7 +55,8 @@
       "icons/icon.ico"
     ],
     "linux": {
-      "deb": { "section": "mail" }
+      "deb": { "section": "mail", "depends": ["ca-certificates"] },
+      "rpm": { "depends": ["ca-certificates"] }
     },
     "macOS": {
       "minimumSystemVersion": "14.0",
