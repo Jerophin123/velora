@@ -20,6 +20,7 @@ jobs:
       matrix:
         include:
           - { name: windows-x64, runner: windows-2025, target: x86_64-pc-windows-msvc, bundles: "msi,nsis" }
+          - { name: windows-arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc, bundles: "msi,nsis" }
           - { name: macos-arm64, runner: macos-latest, target: aarch64-apple-darwin, bundles: "app,dmg" }
           - { name: macos-x64, runner: macos-latest, target: x86_64-apple-darwin, bundles: "app,dmg" }
           # The oldest supported Ubuntu, because packages need at least the glibc they were built with.
@@ -44,6 +45,26 @@ jobs:
           sleep 15
           kill %1
           grep -q 'application core started' "$VELORA_DATA_DIR"/logs/*
+      - name: Install, start and uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-Item target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $dir = "$env:LOCALAPPDATA/VELORA"
+          $env:VELORA_DATA_DIR = "$env:RUNNER_TEMP/profile"
+          $app = Start-Process "$dir/velora.exe" -PassThru
+          Start-Sleep 20
+          $app.Refresh()
+          if ($app.HasExited) { throw 'VELORA ended by itself' }
+          "Window: $($app.MainWindowTitle)"
+          Get-Content "$env:VELORA_DATA_DIR/logs/*" | Tee-Object -Variable log
+          if (-not ($log -match 'application core started')) { throw 'the core did not start' }
+          Stop-Process -Id $app.Id
+          Start-Sleep 3
+          Start-Process "$dir/uninstall.exe" -ArgumentList '/S' -Wait
+          Start-Sleep 5
+          if (Test-Path "$dir/velora.exe") { throw 'velora.exe was not removed' }
       - name: Collect the packages
         run: |
           mkdir packages
