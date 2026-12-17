@@ -1,0 +1,81 @@
+# Publishes the DEB packages of all releases as a signed apt repository on GitHub Pages, then installs
+# VELORA from it. The release workflow starts this.
+name: Apt repository
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apt
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    # Only the main branch may use this environment, which holds the signing key.
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y apt-utils gpgv
+      - name: Download the packages of every release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir debs
+          for tag in $(gh release list --limit 100 --exclude-drafts --json tagName --jq '.[].tagName'); do
+            mkdir "release-$tag"
+            gh release download "$tag" --dir "release-$tag" --pattern '*.deb' --pattern SHA256SUMS.txt
+            (cd "release-$tag" && sha256sum --check --ignore-missing --strict SHA256SUMS.txt && mv ./*.deb ../debs/)
+          done
+          ls -l debs
+      - name: Build and sign
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          gpg --batch --import <<< "$APT_SIGNING_KEY"
+          scripts/build-apt-repository.sh debs site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  try:
+    name: Install on ${{ matrix.image }} (${{ matrix.arch }})
+    needs: publish
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: "ubuntu:22.04", arch: x64 }
+          - { image: "ubuntu:24.04", arch: x64 }
+          - { image: "debian:12", arch: x64 }
+          - { image: "debian:13", arch: x64 }
+          - { image: "ubuntu:24.04", arch: arm64 }
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v7
+      - name: Follow the instructions of the page
+        shell: bash
+        run: |
+          apt-get update
+          apt-get install -y wget ca-certificates
+          mkdir -p /etc/apt/keyrings
+          wget -nv -O /etc/apt/keyrings/velora.asc https://jerophin123.github.io/velora/velora.asc
+          wget -nv -O /etc/apt/sources.list.d/velora.sources https://jerophin123.github.io/velora/velora.sources
+          # A problem with one source is only a warning otherwise.
+          apt-get update --error-on=any
+          apt-get install -y velora xvfb xauth dbus imagemagick
+          apt-cache policy velora
+          apt-cache policy velora | grep -q 'jerophin123.github.io/velora'
+      - shell: bash
+        run: scripts/check-linux-start.sh velora

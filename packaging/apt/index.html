@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VELORA for Ubuntu and Debian</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { max-width: 44rem; margin: 4rem auto; padding: 0 1.25rem; font: 1rem/1.6 system-ui, sans-serif; }
+      pre { overflow-x: auto; padding: 1rem; border: 1px solid #8886; border-radius: 0.5rem; font-size: 0.875rem; }
+    </style>
+  </head>
+  <body>
+    <h1>VELORA for Ubuntu and Debian</h1>
+    <p>
+      This is the package server of <a href="https://github.com/Jerophin123/velora">VELORA</a>, a local-first
+      desktop email client. It is a pre-release. It needs Ubuntu 22.04, Debian 12 or later, on x64 or ARM64.
+    </p>
+    <h2>Install</h2>
+    <pre><code>sudo apt install -y wget
+sudo mkdir -p /etc/apt/keyrings
+sudo wget -O /etc/apt/keyrings/velora.asc https://jerophin123.github.io/velora/velora.asc
+sudo wget -O /etc/apt/sources.list.d/velora.sources https://jerophin123.github.io/velora/velora.sources
+sudo apt update
+sudo apt install velora</code></pre>
+    <p>New versions then arrive with the updates of your system.</p>
+    <h2>Remove</h2>
+    <pre><code>sudo apt remove velora
+sudo rm /etc/apt/sources.list.d/velora.sources /etc/apt/keyrings/velora.asc</code></pre>
+    <p>Other systems: see the <a href="https://github.com/Jerophin123/velora/releases">releases</a>.</p>
+  </body>
+</html>

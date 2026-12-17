@@ -10,7 +10,21 @@ and no telemetry. Mail, drafts, contacts and rules are stored on your computer a
 Read the [readiness report](docs/release/readiness.md) before you rely on it, and the
 [known limitations](docs/known-limitations.md).
 
-## Run it
+## Install it
+
+Packages for Windows, macOS and Linux are on the
+[releases page](https://github.com/Jerophin123/velora/releases). On Ubuntu 22.04, Debian 12 or later:
+
+```sh
+sudo apt install -y wget
+sudo mkdir -p /etc/apt/keyrings
+sudo wget -O /etc/apt/keyrings/velora.asc https://jerophin123.github.io/velora/velora.asc
+sudo wget -O /etc/apt/sources.list.d/velora.sources https://jerophin123.github.io/velora/velora.sources
+sudo apt update
+sudo apt install velora
+```
+
+## Run it from source
 
 Install the [prerequisites](docs/development/building.md), then:
 

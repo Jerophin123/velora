@@ -29,6 +29,13 @@ Keep every key in the CI's secret store, never in the repository.
 4. Build with the registrations and the update key set, then sign.
 5. Check the signature of every package on a clean computer before publishing.
 
+## The package server for Ubuntu and Debian
+
+The *Apt repository* workflow signs the DEB packages of all releases and publishes them on GitHub Pages. A
+release starts it. It reads the private key from the secret `APT_SIGNING_KEY` of the `github-pages`
+environment; the public key is `packaging/apt/velora.asc`. Keep a copy of the private key offline: if it is
+lost, everyone has to add a new key by hand before they get updates again.
+
 ## Updates
 
 ```sh

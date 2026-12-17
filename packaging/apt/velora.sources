@@ -1,0 +1,6 @@
+Types: deb
+URIs: https://jerophin123.github.io/velora
+Suites: velora
+Components: main
+Architectures: amd64 arm64
+Signed-By: /etc/apt/keyrings/velora.asc
