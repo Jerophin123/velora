@@ -1,0 +1,113 @@
+name: Package managers
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Casks/**'
+      - 'packaging/winget/**'
+      - 'packaging/chocolatey/**'
+      - 'packaging/aur/**'
+      - '.github/workflows/package-managers.yml'
+permissions:
+  contents: read
+jobs:
+  winget:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Prepare WinGet on the disposable runner
+        shell: pwsh
+        run: |
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            Install-Module Microsoft.WinGet.Client -Repository PSGallery -Force -Scope CurrentUser
+            Repair-WinGetPackageManager -AllUsers -Force -Latest
+          }
+          winget --version
+      - name: Validate and install from the manifest
+        shell: pwsh
+        run: |
+          $dir = 'packaging/winget/manifests/j/Jerophin123/Velora/1.0.0'
+          winget validate --manifest $dir
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          winget settings --enable LocalManifestFiles
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          winget install --manifest $dir --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (!(Test-Path "$env:ProgramFiles\VELORA\velora.exe")) { throw 'Application missing' }
+          Compress-Archive -Path "$dir/*" -DestinationPath velora-winget-1.0.0.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: winget
+          path: velora-winget-1.0.0.zip
+          if-no-files-found: error
+
+  chocolatey:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pack, install and remove the MSI
+        shell: pwsh
+        working-directory: packaging/chocolatey
+        run: |
+          choco pack velora.nuspec
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          choco install velora --source . --yes --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $exe = "$env:ProgramFiles\VELORA\velora.exe"
+          if (!(Test-Path $exe)) { throw 'Application missing' }
+          choco uninstall velora --yes --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (Test-Path $exe) { throw 'Application still installed' }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chocolatey
+          path: packaging/chocolatey/*.nupkg
+          if-no-files-found: error
+
+  brew:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install and remove the cask
+        run: |
+          brew tap jerophin123/velora "file://$GITHUB_WORKSPACE"
+          brew install --cask jerophin123/velora/velora
+          test -x /Applications/VELORA.app/Contents/MacOS/velora
+          codesign --verify --deep --strict /Applications/VELORA.app
+          brew uninstall --cask jerophin123/velora/velora
+          test ! -e /Applications/VELORA.app
+
+  arch:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build, inspect and install the Arch package
+        shell: bash
+        run: |
+          pacman -Syu --noconfirm --needed base-devel
+          useradd --create-home builder
+          cp -r packaging/aur/velora-bin /home/builder/
+          cd /home/builder/velora-bin
+          chown -R builder:builder .
+          runuser -u builder -- makepkg --printsrcinfo | diff -u .SRCINFO -
+          runuser -u builder -- makepkg --nodeps --noconfirm
+          pacman -U --noconfirm ./*.pkg.tar.zst
+          test -x /usr/bin/velora
+          ldd /usr/bin/velora | tee /tmp/libraries
+          if grep -q 'not found' /tmp/libraries; then exit 1; fi
+          pacman -R --noconfirm velora-bin
+          test ! -e /usr/bin/velora
+          tar czf "$GITHUB_WORKSPACE/velora-bin-1.0.0.tar.gz" PKGBUILD .SRCINFO
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arch
+          path: velora-bin-1.0.0.tar.gz
+          if-no-files-found: error

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>velora</id>
+    <version>1.0.0</version>
+    <title>VELORA</title>
+    <authors>VELORA authors</authors>
+    <owners>Jerophin123</owners>
+    <projectUrl>https://github.com/Jerophin123/velora</projectUrl>
+    <packageSourceUrl>https://github.com/Jerophin123/velora/tree/main/packaging/chocolatey</packageSourceUrl>
+    <licenseUrl>https://github.com/Jerophin123/velora/blob/v1.0.0/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <tags>velora email imap pop3 smtp desktop</tags>
+    <summary>Desktop email client with local storage and offline access.</summary>
+    <description>VELORA connects to mail servers using IMAP, POP3, JMAP and SMTP. This package downloads the official x64 or ARM64 MSI and checks its SHA-256 hash. The MSI has no Windows publisher signature.</description>
+    <releaseNotes>https://github.com/Jerophin123/velora/releases/tag/v1.0.0</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\chocolateyinstall.ps1" target="tools" />
+  </files>
+</package>

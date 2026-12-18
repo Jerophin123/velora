@@ -1,0 +1,25 @@
+pkgbase = velora-bin
+	pkgdesc = Desktop email client with local storage and offline access
+	pkgver = 1.0.0
+	pkgrel = 1
+	url = https://github.com/Jerophin123/velora
+	arch = x86_64
+	arch = aarch64
+	license = Apache-2.0
+	depends = ca-certificates
+	depends = gtk3
+	depends = libayatana-appindicator
+	depends = webkit2gtk-4.1
+	depends = libsecret
+	depends = gstreamer
+	optdepends = org.freedesktop.secrets: store mail credentials
+	provides = velora=1.0.0
+	conflicts = velora
+	options = !strip
+	options = !debug
+	source_x86_64 = https://github.com/Jerophin123/velora/releases/download/v1.0.0/VELORA_1.0.0_amd64.deb
+	sha256sums_x86_64 = fe4668130e8c41ce09114b9d149ded9ae595c69376d79442006cc9c799984379
+	source_aarch64 = https://github.com/Jerophin123/velora/releases/download/v1.0.0/VELORA_1.0.0_arm64.deb
+	sha256sums_aarch64 = d0e264cb2c6281d14a6b7365675931afd9be3ed1145d8b3fd4c03483e0aac344
+
+pkgname = velora-bin
