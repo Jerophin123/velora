@@ -1,5 +1,6 @@
 name: Windows
 on:
+  workflow_dispatch:
   push:
     branches: [main, "release/**"]
   pull_request:
@@ -20,10 +21,9 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm tauri build --bundles msi,nsis
       - run: cargo test --workspace
+      - run: pnpm e2e:build
       - name: Drive the built application
-        run: |
-          pnpm e2e:build
-          pnpm e2e --screenshots test-results/desktop
+        run: pnpm e2e --screenshots test-results/desktop
       - name: Install and uninstall silently
         shell: pwsh
         run: |

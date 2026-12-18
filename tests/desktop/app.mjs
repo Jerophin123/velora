@@ -2,8 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -28,14 +27,6 @@ export const powershell = (command) =>
   execFileSync("powershell", ["-NoProfile", "-Command", command], {
     encoding: "utf8",
   }).trim();
-
-async function freePort() {
-  const server = createServer().listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const { port } = server.address();
-  server.close();
-  return port;
-}
 
 /** Real IMAP, SMTP, POP3 and JMAP servers on this computer. */
 export async function startServer(messages) {
@@ -118,7 +109,9 @@ function whyOpen(pid, profile) {
 
 /** `settle: false` hands over the page as it starts, for measuring. */
 export async function launch(profile, { settle = true, updates } = {}) {
-  const port = await freePort();
+  // Let WebView2 bind its own port. A previous launch may have used this profile.
+  const endpoint = join(profile, "webview", "EBWebView", "DevToolsActivePort");
+  rmSync(endpoint, { force: true });
   const started = Date.now();
   const child = spawn(EXE, {
     env: {
@@ -126,22 +119,37 @@ export async function launch(profile, { settle = true, updates } = {}) {
       VELORA_DATA_DIR: profile,
       VELORA_TEST_ROOT: certificate,
       ...(updates && { VELORA_TEST_UPDATES: updates }),
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=0",
     },
   });
   running.add(child);
   child.once("exit", () => running.delete(child));
 
   let browser;
+  let lastError;
   while (!browser) {
     assert.equal(child.exitCode, null, "the application exited during startup");
-    assert.ok(
-      Date.now() - started < 60_000,
-      "the webview did not open its debugging port",
-    );
-    browser = await chromium
-      .connectOverCDP(`http://127.0.0.1:${port}`)
-      .catch(() => sleep(50));
+    if (Date.now() - started >= 60_000) {
+      console.error("Startup diagnostics", {
+        database: existsSync(join(profile, "velora.sqlite3")),
+        webview: existsSync(join(profile, "webview", "EBWebView")),
+        endpoint: existsSync(endpoint),
+      });
+      throw new Error("Could not connect to WebView2 within 60 seconds", {
+        cause: lastError,
+      });
+    }
+    try {
+      const [port, path] = readFileSync(endpoint, "utf8").split(/\r?\n/);
+      assert.match(port, /^\d+$/);
+      assert.match(path, /^\/devtools\/browser\/[a-f0-9-]+$/i);
+      browser = await chromium.connectOverCDP(`ws://127.0.0.1:${port}${path}`, {
+        timeout: 5000,
+      });
+    } catch (error) {
+      lastError = error;
+      await sleep(50);
+    }
   }
   let page;
   while (!(page = browser.contexts()[0]?.pages()[0])) await sleep(50);
