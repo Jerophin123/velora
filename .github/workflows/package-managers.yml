@@ -20,7 +20,7 @@ jobs:
       - name: Prepare WinGet on the disposable runner
         shell: pwsh
         run: |
-          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+          if (!(Get-Command winget -ErrorAction SilentlyContinue) -or [version](winget --version).TrimStart('v') -lt [version]'1.28.0') {
             Install-Module Microsoft.WinGet.Client -Repository PSGallery -Force -Scope CurrentUser
             Repair-WinGetPackageManager -AllUsers -Force -Latest
           }
