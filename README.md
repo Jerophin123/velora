@@ -13,8 +13,11 @@ Read the [readiness report](docs/release/readiness.md) before you rely on it, an
 
 ## Install it
 
-Packages for Windows, macOS and Linux are on the
-[releases page](https://github.com/Jerophin123/velora/releases). On Ubuntu 22.04, Debian 12 or later:
+Download [VELORA 1.0.0](https://github.com/Jerophin123/velora/releases/tag/v1.0.0) or follow the
+[WinGet, Chocolatey, Homebrew and Arch instructions](packaging/README.md). The Windows installers
+are unsigned. The Mac app is ad hoc signed and has no Apple notarisation.
+
+On Ubuntu 22.04, Debian 12 or later, use the signed apt repository.
 
 ```sh
 sudo apt install -y wget

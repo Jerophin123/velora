@@ -8,8 +8,8 @@
   has yet to be confirmed for Microsoft and Google.
 - **Windows ARM64, macOS and Linux** still need 1.0.0 checks with real accounts on each desktop.
   See the [package results](release/readiness.md#platforms) for what CI covered.
-- **Windows x64** passed [desktop tests and NSIS installation and removal](https://github.com/Jerophin123/velora/actions/runs/50360132858).
-  The MSI still needs installation testing. Neither installed copy has been verified with real mail.
+- **Windows x64** passed [desktop tests](https://github.com/Jerophin123/velora/actions/runs/50370054062)
+  and installation checks for MSI and NSIS. Neither installed copy has been verified with real mail.
 - **The assistant** was tested only against test servers with prepared answers. Nobody has tried OpenRouter,
   Hugging Face or any other service with a real key, nor judged how well real models use *Ask VELORA*. Small
   models often do not keep to the form it needs.
@@ -17,8 +17,9 @@
   while VELORA runs, but only those on screen were tested.
 - **Windows notifications** can be hard to test reliably when several arrive in quick succession.
 - **The legal documents** have marked gaps. Legal review is unconfirmed.
-- **Signing** is incomplete. The local Windows x64 installers are unsigned. The macOS configuration
-  uses ad hoc signing. Apple notarisation has yet to be verified.
+- **Publisher signing** is incomplete. The Windows installers lack Authenticode signatures.
+  The Mac apps use ad hoc signing and have no Apple notarisation. The updater signatures and apt
+  repository metadata were verified separately.
 
 ## Not supported
 
@@ -28,7 +29,7 @@
 | Encryption  | The local database and files are not encrypted; see the [threat model](security/threat-model.md)   |
 | Old servers | TLS 1.0 and 1.1, self-signed certificates, CRAM-MD5, APOP, Kerberos and NTLM                       |
 | Providers   | Gmail and Microsoft are used through IMAP and SMTP, not their own APIs. Exchange (EWS) is not supported. No POP3 preset for Microsoft |
-| Updates     | Version 0.1.0 cannot update itself. Upgrades to 1.0.0 remain unverified. DEB and RPM use system updates. There is no RPM repository. |
+| Updates     | Version 0.1.0 cannot update itself. A test build updated to 1.0.0 on Windows x64 and Apple silicon. Upgrades from real 0.1.1 profiles, Windows ARM64, Intel Macs and AppImage remain unverified. DEB and RPM use system updates. There is no RPM repository. |
 | Integration | VELORA does not register itself for `mailto:` links from other programs                            |
 | Integration | On macOS, saved attachments do not get the quarantine mark. On Windows they get the equivalent     |
 | Notifications | Inline replies work only on Windows. Sound, buttons chosen in Settings and opening a message by clicking still need testing on macOS and Linux. The desktop notification service must report clicks. |
