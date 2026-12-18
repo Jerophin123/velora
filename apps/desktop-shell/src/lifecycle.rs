@@ -295,16 +295,24 @@ fn open_main_window(
             system_commands::follow_link(&handle, url);
             NewWindowResponse::Deny
         });
-    if let Some(dir) = webview_dir {
-        builder = builder.data_directory(dir);
-    }
     // WebView2 keeps a spare page process ready for pages that VELORA never opens. Tauri's own
     // choices are kept: they turn off Edge's extra windows and its download check.
     #[cfg(windows)]
     {
-        builder = builder.additional_browser_args(
-            "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,SpareRendererForSitePerProcess",
-        );
+        let args = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,SpareRendererForSitePerProcess";
+        // Elevated CI runners ignore WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS. Only the isolated
+        // desktop test may request a debugging port, which WebView2 chooses itself.
+        #[cfg(feature = "test-support")]
+        let args: &str =
+            if webview_dir.is_some() && std::env::var("VELORA_TEST_CDP").as_deref() == Ok("1") {
+                &format!("{args} --remote-debugging-port=0")
+            } else {
+                args
+            };
+        builder = builder.additional_browser_args(args);
+    }
+    if let Some(dir) = webview_dir {
+        builder = builder.data_directory(dir);
     }
     #[cfg(windows)]
     if material() {

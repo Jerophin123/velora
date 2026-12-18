@@ -119,7 +119,7 @@ export async function launch(profile, { settle = true, updates } = {}) {
       VELORA_DATA_DIR: profile,
       VELORA_TEST_ROOT: certificate,
       ...(updates && { VELORA_TEST_UPDATES: updates }),
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=0",
+      VELORA_TEST_CDP: "1",
     },
   });
   running.add(child);
