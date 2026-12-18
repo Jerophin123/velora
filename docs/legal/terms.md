@@ -1,12 +1,12 @@
 # Terms of use
 
-Last changed: 17 December 2026
+Last changed: 19 December 2026
 
 Publisher: [NAME OF THE PUBLISHER], [POSTAL ADDRESS], [CONTACT]
 
 ## The licence
 
-No licence has been chosen for VELORA yet. Until one is, all rights are reserved, and no permission is granted to use, copy, modify or distribute it. [THE PUBLISHER MUST CHOOSE A LICENCE BEFORE VELORA IS RELEASED, AND REPLACE THIS SECTION.]
+Copyright © 2026 the VELORA authors. VELORA is licensed under the Apache License, Version 2.0. You can read the full licence in Settings under Legal or in the LICENSE file distributed with the source. This draft does not change the rights granted by that licence.
 
 The libraries and fonts in VELORA belong to their authors and have licences of their own. They are listed under Settings, Legal, Open-source licences, and these terms do not limit the rights those licences give you.
 
@@ -26,9 +26,9 @@ You are responsible for what you send, including text that an assistant wrote. V
 
 The [notice about the assistant](ai) is part of these terms. If you use an external service, its terms and prices apply, and you pay it directly.
 
-## Pre-release software
+## Backups
 
-This is a version before the first release. It can contain mistakes. Keep important mail at your provider as well, and make backups.
+Keep important mail at your provider as well, and make backups.
 
 ## Warranty and liability
 

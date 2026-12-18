@@ -453,6 +453,8 @@ describe('legal', () => {
     const user = await start();
     await user.keyboard('{Control>},{/Control}');
     await user.click(await screen.findByRole('button', { name: 'Legal' }));
+    await user.click(screen.getByText('Apache License, Version 2.0'));
+    expect(screen.getByText(/Grant of Patent License/)).toBeVisible();
     await user.click(screen.getByRole('button', { name: /^Terms of use/ }));
     expect(screen.getByText(/This is a draft/)).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'notice about the assistant' }));

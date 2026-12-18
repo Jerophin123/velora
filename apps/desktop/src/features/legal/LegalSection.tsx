@@ -8,6 +8,7 @@ import { Section } from '@/features/settings/Section';
 import { attempt } from '@/lib/api/attempt';
 import { call } from '@/lib/tauri/bridge';
 import { plural } from '@/lib/utilities/format';
+import licence from '../../../../../LICENSE?raw';
 import { DOCUMENTS, loadThirdParty, type DocumentName, type ThirdParty } from './documents';
 import { LegalText } from './LegalText';
 
@@ -50,9 +51,14 @@ export function LegalSection() {
         </Section>
         <Section title="Copyright">
           <p className="selectable py-3 text-pretty text-ink-soft">
-            Copyright © 2026 the VELORA authors. All rights reserved. No licence has been chosen for
-            VELORA yet.
+            Copyright © 2026 the VELORA authors.
           </p>
+          <details className="py-2">
+            <summary className="cursor-pointer">Apache License, Version 2.0</summary>
+            <pre className="selectable mt-3 text-small whitespace-pre-wrap wrap-anywhere text-ink-soft">
+              {licence}
+            </pre>
+          </details>
           <p className="py-3 text-small text-pretty text-ink-faint">
             Gmail, Outlook, OpenRouter, Hugging Face, OpenAI, Anthropic and other names belong to
             their owners. VELORA is not connected with them.

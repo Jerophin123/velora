@@ -6,7 +6,8 @@ with Rust, Tauri 2 and React.
 It connects straight to your mail server over IMAP, POP3, JMAP and SMTP. There is no VELORA server
 and no telemetry. Mail, drafts, contacts and rules are stored on your computer and work offline.
 
-**Status: pre-release.** The application is complete and tested on Windows 11 against test servers.
+VELORA is licensed under the [Apache License, Version 2.0](LICENSE).
+Desktop tests use test mail servers. Real account verification is still pending.
 Read the [readiness report](docs/release/readiness.md) before you rely on it, and the
 [known limitations](docs/known-limitations.md).
 

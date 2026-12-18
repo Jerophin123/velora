@@ -1,20 +1,26 @@
 # Releasing
 
-`scripts/package.sh` and CI produce **unsigned** installers for testing. Pushing to a `release/` branch builds
-them for every system and tries those for Linux; a tag such as `v0.1.0` also publishes them as a pre-release,
-with the notes in `docs/release/notes`.
+`scripts/package.sh` and the checks on main build installers for testing. A push to a `release/` branch
+builds packages for every system and runs installation checks on Windows and Linux without publishing.
+The Release workflow requires the updater signing key even on a branch. Updater signatures are separate
+from Windows code signing and Apple signing and notarisation.
+
+Pushing a `v*` tag publishes the packages and the notes in `docs/release/notes` after the checks pass.
+Tags starting with `v0.` or containing a hyphen, such as `v1.1.0-beta.1`, publish as pre-releases.
+Other version tags, including `v1.0.0`, publish as normal releases.
 
 ## Before the first public release
 
 | Needed                             | Who         | Notes                                                             |
 | ---------------------------------- | ----------- | ----------------------------------------------------------------- |
-| A licence                          | Owner       | `LICENSE` reserves all rights until one is chosen                 |
+| A licence                          | Owner       | [Apache License, Version 2.0](../../LICENSE)                       |
 | Complete legal documents           | Owner       | The [privacy notice](../legal/privacy.md), [terms](../legal/terms.md) and [notice about the assistant](../legal/ai.md) have marked gaps and need a lawyer |
 | A security contact                 | Owner       | For [SECURITY.md](../../SECURITY.md)                              |
 | The identifier `dev.velora.desktop` | Owner      | It names the data folder. Changing it later makes existing data appear lost |
 | OAuth registrations                | Owner       | See [OAuth registration](../development/oauth.md)                 |
 | A Windows signing certificate      | Owner       | `bundle.windows.signCommand` in `tauri.conf.json`                 |
 | An Apple developer account         | Owner       | Signing and notarisation through `APPLE_*` variables              |
+| Signing keys for updates and apt   | Owner       | Set `TAURI_SIGNING_PRIVATE_KEY` in repository secrets and `APT_SIGNING_KEY` in the `github-pages` environment |
 | Green CI on three platforms        | Maintainer  | See the Actions page                                              |
 | A pass with real accounts          | Maintainer  | [Live test](../testing/strategy.md#real-accounts)                 |
 
@@ -23,17 +29,22 @@ Keep every key in the CI's secret store, never in the repository.
 ## Steps
 
 1. Set the version in `apps/desktop/package.json` and in the root `Cargo.toml`. They must match.
-2. Run `node scripts/licences.mjs`, then `scripts/verify.sh`, `pnpm e2e:performance` and the live test.
-3. Install over the previous version and check that accounts, mail and drafts are still there.
-4. Write `docs/release/notes/v….md`, then push the tag.
-5. Check the signature of every package on a clean computer before publishing.
+2. Run `node scripts/licences.mjs --check`, then `scripts/verify.sh`, `pnpm e2e:performance` and the live test.
+3. Review the version notes and the in-app entry. With owner approval, push the candidate to a
+   `release/` branch such as `release/1.0`. Wait for the checks and inspect every package.
+4. On clean test machines, check signatures, installation, startup, sign-in, notifications and data
+   retention on uninstall. Install over the previous version and check accounts, mail and drafts.
+5. With owner approval, tag the tested commit and push the tag. Check the release status, notes,
+   packages and `SHA256SUMS.txt`. Wait for the Apt repository workflow and check the live manifest
+   version. Run the Update workflow and verify the published packages on clean machines before announcing.
 
 ## The package server for Ubuntu and Debian
 
-The *Apt repository* workflow signs the DEB packages of all releases and publishes them on GitHub Pages. A
-release starts it. It reads the private key from the secret `APT_SIGNING_KEY` of the `github-pages`
-environment; the public key is `packaging/apt/velora.asc`. Keep a copy of the private key offline: if it is
-lost, everyone has to add a new key by hand before they get updates again.
+The *Apt repository* workflow checks the DEB files against each release's checksums, signs the repository
+metadata and publishes the repository on GitHub Pages. The Release workflow starts it after publication.
+It reads the private key from the secret `APT_SIGNING_KEY` of the `github-pages` environment.
+The public key is `packaging/apt/velora.asc`. Keep an offline backup of the private key. Losing it
+means everyone has to add a new key by hand before they get updates again.
 
 ## Updates
 

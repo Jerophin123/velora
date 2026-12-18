@@ -1,22 +1,27 @@
 # Final Product Readiness Report
 
-**Version** 0.1.1 · **Date** 18 December 2026 · **Checked on** Windows 11 x64
+**Version** 1.0.0 · **Base** `ea4a73e` · **Windows follow-up** `a026338` · **Checked** 19 December 2026
 
 ## Decision: Not Production Ready
 
-The application is complete for its scope, and everything that can be checked on this computer passes.
-But nobody has yet signed in to a real mail account with it, it has never been built on macOS or Linux,
-Microsoft accounts cannot be connected, and the installers are unsigned. Software that people trust with
-their mail should not be released in that state.
+This report records checks before publication. Real sign-in, desktop notifications, clean-machine
+tests and [legal review](#conditions) remain open. Check the
+[live update list](https://jerophin123.github.io/velora/updates.json) separately for the current version.
 
-What would change the decision is under [Conditions](#conditions).
+The [first full package build](https://github.com/Jerophin123/velora/actions/runs/50366292089)
+started at `3e3a7d4` on `release/1.0`. The 0.1.1 downloads passed
+15 checksum checks and all eight updater signatures verified against the configured public key.
+This only establishes the baseline for the previous version.
+
+The product, protocol, provider and security summaries describe earlier work. See the
+[0.1.1 report](https://github.com/Jerophin123/velora/blob/ea4a73e/docs/release/readiness.md)
+for earlier test counts and benchmarks. Only checks listed for 1.0.0 count toward this decision.
 
 ## Product
 
 A local-first desktop client: guided setup, several accounts, a combined inbox, folders, conversations,
 search, labels, rules, snoozing, follow-ups, a smart inbox, an attachment finder, people, newsletters, a
-timeline, focus mode, notifications that can be answered, an optional assistant with a chat that works
-VELORA, a dashboard, writing with formatting
+timeline, focus mode, notifications that can be answered, an optional assistant, a dashboard, writing with formatting
 and attachments, undo and scheduled sending, OpenPGP, offline work, backup and restore, light and dark themes. Mail goes straight between
 this computer and the mail server.
 
@@ -47,55 +52,74 @@ Details are in [Protocols](../architecture/protocols.md).
 
 ## Platforms
 
-| Platform | Built | Run | Packages                                                         |
-| -------- | ----- | --- | ---------------------------------------------------------------- |
-| Windows  | Yes   | Yes | MSI 13.2 MB and setup 9.4 MB, **unsigned**. Built on 17 December but **not installed**; the setup of 16 December was installed, started, closed and removed |
-| macOS    | Yes   | Started | DMG for Apple silicon and Intel, **not notarised**. Built by CI, the Intel one never started |
-| Linux    | Yes   | Started | DEB, RPM and AppImage for x64 and ARM. CI installs and starts them on Ubuntu, Debian and Fedora |
+| Target | Package evidence for 1.0.0 | Still to check |
+| --- | --- | --- |
+| Windows x64 | [Windows CI](https://github.com/Jerophin123/velora/actions/runs/50360132858) built MSI and NSIS. NSIS installed and uninstalled silently. Both downloaded installers reported `NotSigned`. | MSI installation and removal, launch from both installs, signing and desktop checks |
+| Windows ARM64 | No 1.0.0 evidence yet | MSI and NSIS |
+| macOS Apple silicon | [CI](https://github.com/Jerophin123/velora/actions/runs/50347788970/job/155316827895) built the DMG, passed workspace tests and started the app bundle directly | DMG installation and desktop checks |
+| macOS Intel | [CI](https://github.com/Jerophin123/velora/actions/runs/50347788970/job/155316828226) cross-built the app and DMG | DMG installation and startup on Intel hardware |
+| Linux x64 | [Ubuntu 22.04 CI](https://github.com/Jerophin123/velora/actions/runs/50347788876) built DEB, RPM and AppImage. DEB installed and started. RPM listed `/usr/bin/velora`. | Install and run the RPM, start the AppImage and check all three on real desktops |
+| Linux ARM64 | No 1.0.0 evidence yet | DEB, RPM and AppImage |
+
+For every package, record the signature result, installation and launch, real sign-in, and a new
+message with sound in front, minimised and in the tray. Check the selected buttons and that clicking
+opens the right message. Verify an upgrade preserves accounts, mail and drafts. Record what uninstall
+leaves in the [data folder](../architecture/application-lifecycle.md#files) and credential store.
+The expected handling of local data on uninstall still needs documentation for each package.
+These checks remain open unless explicitly recorded above. No install or uninstall ran on the owner's PC
+during this review.
+
+The Update workflow builds a test copy numbered 0.0.1 for Windows x64 (both installers) and Apple
+silicon. It reads the expected version from the live list. Check that list independently and also try
+an actual upgrade from 0.1.1. Windows ARM64, Intel Macs and AppImage need separate tests. DEB and RPM
+use the system package manager.
 
 ## Tests
 
-| Check                                       | Result                                             |
-| ------------------------------------------- | -------------------------------------------------- |
-| Prettier, ESLint, TypeScript, rustfmt, Clippy | Clean                                            |
-| Rust tests                                  | 291 passed, 0 failed, 4 ignored                    |
-| Interface tests                             | 89 passed                                          |
-| Desktop test on the real application        | 39 of 39 steps                                     |
-| Real Windows notifications: content, Star, Delete, reply, open, in front, several at once, spam, example | 7 of 7 steps |
-| Real providers, without signing in (2 of the 4 ignored) | Passed on 16 December, not repeated    |
-| Database performance (1 of the 4 ignored)   | Passed, see below                                  |
-| Real account (1 of the 4 ignored)           | **Not run.** Needs a test account                  |
-| `pnpm audit`                                | No known vulnerabilities                           |
-| `cargo deny`                                | Passes with three documented exceptions            |
-| CI                                          | Runs on GitHub on every push; see its Actions page |
+GitHub [Checks](https://github.com/Jerophin123/velora/actions/runs/50347788917) and the
+[dependency audit](https://github.com/Jerophin123/velora/actions/runs/50347788863) passed.
 
-Our test servers were written together with VELORA, so they may share its misunderstandings. Testing
-against an independent mail server on this computer was not possible in this session.
+[Windows CI](https://github.com/Jerophin123/velora/actions/runs/50347789009) passed the build and
+Rust tests, then stopped at the first launch in `tests/desktop/app.mjs:138` after 60 seconds.
+
+> AssertionError [ERR_ASSERTION]: the webview did not open its debugging port
+
+The [diagnostic run](https://github.com/Jerophin123/velora/actions/runs/50354657548) found the WebView2
+profile but no debugging endpoint. Elevated hosts can ignore browser arguments from the environment.
+At `a026338` the isolated test build requests the port directly through WebView2. All 39 steps passed
+locally and on the Windows runner. The runner also passed Rust tests and the NSIS installation and
+removal check. The desktop test uses a separate test executable. Other platforms were not rerun.
+
+Windows x64 passed formatting, lint, type checking, workspace Clippy, the third-party licence check
+and 94 frontend tests. The first sandbox run stopped at `Windows ERROR_NO_SUCH_LOGON_SESSION`.
+In a Windows login session the credential-store test passed. The workspace had 293 Rust tests pass
+and four ignored (real account, two provider checks and the large mailbox benchmark).
+
+The full `scripts/verify.sh` rerun passed, including a release build and all 39 desktop steps
+against isolated test servers. The app rejected a modified update package.
+
+The earlier Windows toast runs covered each step across attempts. Closely
+spaced notifications were intermittent. A repeatable full run remains open.
+
+The locked macOS dependency tree uses notify-rust 4.19.0 without `preview-macos-un`. Its backend uses
+`NSUserNotificationDefaultSoundName` for the default sound. Listening for it on a Mac and checking
+`message-new-email` on Linux are still necessary.
 
 ## Performance
 
-The application with 20,000 messages, on the development computer:
+Windows x64 passed `pnpm e2e:performance` with 20,000 messages. The first download from the local
+test server took 21 seconds. Private memory was 323 MB in the inbox and 253 MB minimised.
 
-| Measure                             | Median  | Worst  | Target  |
-| ----------------------------------- | ------- | ------ | ------- |
-| Start until the inbox is on screen  | 712 ms  | 812 ms | 2 s     |
-| Show another list                   | 32 ms   | 32 ms  | 300 ms  |
-| Open the next message               | 31 ms   | 45 ms  | 100 ms  |
-| Search                              | 46 ms   | 48 ms  | 500 ms  |
-| Scroll                              | 60 fps  | 57 fps | 60 fps  |
-| First download, from a local server | 18 s    |        |         |
+| Measure | Median | Worst |
+| --- | --- | --- |
+| Start until the inbox appears | 792 ms | 872 ms |
+| Switch lists | 31 ms | 33 ms |
+| Open the next message | 31 ms | 64 ms |
+| Search | 61 ms | 82 ms |
+| Scroll | 60 fps | 58 fps |
 
-The database alone with 100,000 messages:
-
-| Measure                        | Median  | Worst  |
-| ------------------------------ | ------- | ------ |
-| First page of the inbox        | 1.9 ms  | 26 ms  |
-| Unread only                    | 177 ms  | 192 ms |
-| Search for a common word       | 342 ms  | 364 ms |
-| Search for three words         | 368 ms  | 379 ms |
-| Open at startup, with its check | 891 ms |        |
-
-Not measured: slower computers, and mailboxes above 100,000 messages.
+The earlier Windows x64 run with 5,000 messages measured about 0.7 seconds to start, 30–50 ms for
+interactions and 60 fps scrolling. Memory was about 311 MB in the inbox and 248 MB minimised.
 
 ## Security
 
@@ -121,21 +145,15 @@ There has been no outside review.
 
 ## Conditions
 
-**Only the owner can do these:**
-
-1. Register VELORA with Microsoft and Google ([how](../development/oauth.md)). Without it, Microsoft
-   accounts do not work at all. Google requires a paid security assessment for public use.
-2. Provide accounts made for testing, so that the [live test](../testing/strategy.md#real-accounts) can
-   run against each provider.
-3. Try the packages for macOS and Linux with real mail. CI only starts them.
-4. Obtain a Windows signing certificate and an Apple developer account.
-5. Choose a licence, a security contact and the final application identifier. Complete the marked places
-   in the [legal documents](../legal/privacy.md) and have a lawyer check them.
-6. Store the update key as the secret `TAURI_SIGNING_PRIVATE_KEY` on GitHub, and keep a copy offline.
-
-**Then:** fix what these bring up, try it on real macOS and Linux desktops, use it daily for some weeks,
-and have the handling of HTML mail and credentials reviewed by someone else.
-
-Passing 1 to 5 without serious findings would make this a release candidate.
+| Item | Evidence and next action |
+| --- | --- |
+| Licence and legal review | Owner selected [Apache License, Version 2.0](../../LICENSE). Owner and lawyer to complete and review the marked gaps in privacy, terms and assistant notices. |
+| Security contact | Owner to supply a public reporting channel for `SECURITY.md`. |
+| Identifier | Owner confirmed `dev.velora.desktop` as the permanent identifier. |
+| OAuth | Owner to confirm Google and Microsoft registrations. No local override found in the default Windows data folder. See [OAuth registration](../development/oauth.md). |
+| Real accounts | Owner to provision dedicated test accounts. Maintainer to run the [live test](../testing/strategy.md#real-accounts) and check provider sign-in. |
+| Windows and Apple | Owner to confirm certificate, signing method, Apple account and notarisation credentials. The Windows builds are unsigned. macOS is configured for ad hoc signing. |
+| Update and apt keys | GitHub lists repository secret `TAURI_SIGNING_PRIVATE_KEY` and environment secret `github-pages` / `APT_SIGNING_KEY`. Owner to confirm backups. Maintainer to verify signatures for this release. |
+| Release | Owner requested publication. Maintainer to run release CI, verify packages on clean machines, check release status, checksums, apt publication, manifest and upgrades. |
 
 The [known limitations](../known-limitations.md) would remain.

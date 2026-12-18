@@ -4,15 +4,21 @@
 
 - **Real accounts.** Servers of Google, Microsoft, Yahoo, Fastmail and six others were reached over
   verified TLS, but nobody has signed in with a real account. All mail flows were tested against our own test servers.
-- **Microsoft accounts** need a [registration](development/oauth.md) that does not exist yet.
-- **macOS and Linux** have never been built or run. The CI workflows exist but have not run.
+- **Microsoft accounts** need a [registration](development/oauth.md). Registration for this release
+  has yet to be confirmed for Microsoft and Google.
+- **Windows ARM64, macOS and Linux** still need 1.0.0 checks with real accounts on each desktop.
+  See the [package results](release/readiness.md#platforms) for what CI covered.
+- **Windows x64** passed [desktop tests and NSIS installation and removal](https://github.com/Jerophin123/velora/actions/runs/50360132858).
+  The MSI still needs installation testing. Neither installed copy has been verified with real mail.
 - **The assistant** was tested only against test servers with prepared answers. Nobody has tried OpenRouter,
   Hugging Face or any other service with a real key, nor judged how well real models use *Ask VELORA*. Small
   models often do not keep to the form it needs.
 - **Notifications** that already moved to the notification centre of Windows: their buttons should work
   while VELORA runs, but only those on screen were tested.
-- **The legal documents** are drafts with marked gaps, and no lawyer has read them.
-- **Installers** are unsigned, so Windows and macOS warn about them.
+- **Windows notifications** can be hard to test reliably when several arrive in quick succession.
+- **The legal documents** have marked gaps. Legal review is unconfirmed.
+- **Signing** is incomplete. The local Windows x64 installers are unsigned. The macOS configuration
+  uses ad hoc signing. Apple notarisation has yet to be verified.
 
 ## Not supported
 
@@ -22,10 +28,10 @@
 | Encryption  | The local database and files are not encrypted; see the [threat model](security/threat-model.md)   |
 | Old servers | TLS 1.0 and 1.1, self-signed certificates, CRAM-MD5, APOP, Kerberos and NTLM                       |
 | Providers   | Gmail and Microsoft are used through IMAP and SMTP, not their own APIs. Exchange (EWS) is not supported. No POP3 preset for Microsoft |
-| Updates     | Version 0.1.0 cannot update itself. Updating was tried on Windows (x64) and macOS (Apple silicon), not on ARM64 Windows, Intel Macs or with the AppImage. There is no server for RPM packages |
+| Updates     | Version 0.1.0 cannot update itself. Upgrades to 1.0.0 remain unverified. DEB and RPM use system updates. There is no RPM repository. |
 | Integration | VELORA does not register itself for `mailto:` links from other programs                            |
 | Integration | On macOS, saved attachments do not get the quarantine mark. On Windows they get the equivalent     |
-| Notifications | Replying inside a notification works only on Windows. On macOS and Linux a notification has the mail sound, the buttons and opens the message on a click, as far as the system's notification service reports clicks; this was not yet tried on a real Mac or Linux desktop |
+| Notifications | Inline replies work only on Windows. Sound, buttons chosen in Settings and opening a message by clicking still need testing on macOS and Linux. The desktop notification service must report clicks. |
 | Providers   | No push through Google Pub/Sub or Microsoft Graph; see [why](architecture/data-flow.md#push-from-gmail-and-microsoft) |
 | Other       | No calendar, no CardDAV or other contact sync, no server-side (Sieve) rules                        |
 

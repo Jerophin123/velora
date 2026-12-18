@@ -54,7 +54,7 @@ export function AboutSection() {
       <Section title="Legal">
         <p className="flex flex-col gap-2 py-3">
           <span className="text-ink-soft">
-            Copyright © 2026 the VELORA authors. All rights reserved.
+            Copyright © 2026 the VELORA authors. Licensed under the Apache License, Version 2.0.
           </span>
           <LegalLinks />
         </p>
