@@ -2,10 +2,15 @@ import { useQuery } from '@tanstack/react-query';
 import { systemStatusQuery } from '@/lib/api/systemStatus';
 import { LegalLinks } from '@/features/legal/LegalText';
 import { UpdatesSection } from '@/features/updates/UpdatesSection';
-import { Section } from './Section';
+import { RELEASES } from '@/features/whatsNew/releases';
+import { Button } from '@/components/ui/Button';
+import { Glyph } from '@/components/ui/Glyph';
+import { Row, Section } from './Section';
+import { useUpdateSettings } from './useSettings';
 
 export function AboutSection() {
   const { data } = useQuery(systemStatusQuery);
+  const update = useUpdateSettings();
   if (data?.core.state !== 'ready') return null;
   const facts = [
     ['Version', data.appVersion],
@@ -26,6 +31,26 @@ export function AboutSection() {
         </dl>
       </Section>
       <UpdatesSection updates={data.updates} />
+      <Section title="Getting around">
+        <Row label="Tour of VELORA" hint="Points out the buttons you will use most.">
+          {() => (
+            <Button onClick={() => update({ tourPending: true })}>
+              <Glyph name="compass" />
+              Show the tour
+            </Button>
+          )}
+        </Row>
+        {RELEASES[data.appVersion] && (
+          <Row label={`What is new in ${data.appVersion}`}>
+            {() => (
+              <Button onClick={() => update({ seenVersion: '' })}>
+                <Glyph name="sparkles" />
+                Show what is new
+              </Button>
+            )}
+          </Row>
+        )}
+      </Section>
       <Section title="Legal">
         <p className="flex flex-col gap-2 py-3">
           <span className="text-ink-soft">

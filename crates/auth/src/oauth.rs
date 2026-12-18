@@ -40,6 +40,18 @@ pub struct OAuthClient {
     pub authorize_url: String,
     pub token_url: String,
     pub scopes: String,
+    /// The host of the loopback redirect. Google accepts any loopback address; Microsoft only matches
+    /// a registered `http://localhost`, whatever the port.
+    pub redirect_host: RedirectHost,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum RedirectHost {
+    /// `127.0.0.1`, as RFC 8252 recommends.
+    #[default]
+    Ip,
+    /// `localhost`. Browsers may resolve it to `::1` or to `127.0.0.1`, so both are listened on.
+    Localhost,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -99,16 +111,18 @@ impl OAuthClients {
     }
 
     fn register(&mut self, provider: Provider, client_id: String, client_secret: Option<Secret>) {
-        let (authorize_url, token_url, scopes) = match provider {
+        let (authorize_url, token_url, scopes, redirect_host) = match provider {
             Provider::Google => (
                 "https://accounts.google.com/o/oauth2/v2/auth",
                 "https://oauth2.googleapis.com/token",
                 "https://mail.google.com/",
+                RedirectHost::Ip,
             ),
             Provider::Microsoft => (
                 "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
                 "https://login.microsoftonline.com/common/oauth2/v2.0/token",
                 "https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send offline_access",
+                RedirectHost::Localhost,
             ),
             // The others offer no public registration for mail.
             _ => return,
@@ -121,6 +135,7 @@ impl OAuthClients {
                 authorize_url: authorize_url.into(),
                 token_url: token_url.into(),
                 scopes: scopes.into(),
+                redirect_host,
             },
         );
     }
@@ -146,7 +161,8 @@ pub struct TokenSet {
 /// A sign-in that is waiting for the browser.
 pub struct OAuthFlow {
     client: OAuthClient,
-    listener: TcpListener,
+    /// One, or two when the redirect names `localhost`: `127.0.0.1` first, then `::1`.
+    listeners: Vec<TcpListener>,
     redirect: String,
     verifier: Secret,
     state: String,
@@ -162,7 +178,17 @@ impl OAuthFlow {
     pub async fn start(client: &OAuthClient, login_hint: &str) -> Result<Self, OAuthError> {
         let listener = TcpListener::bind("127.0.0.1:0").await.map_err(MailError::from)?;
         let port = listener.local_addr().map_err(MailError::from)?.port();
-        let redirect = format!("http://127.0.0.1:{port}/");
+        let mut listeners = vec![listener];
+        let redirect = match client.redirect_host {
+            RedirectHost::Ip => format!("http://127.0.0.1:{port}/"),
+            RedirectHost::Localhost => {
+                // A computer without IPv6, or with the port taken there, still has the first one.
+                if let Ok(second) = TcpListener::bind(("::1", port)).await {
+                    listeners.push(second);
+                }
+                format!("http://localhost:{port}/")
+            }
+        };
         let (verifier, state) = (random(), random());
         let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(&verifier));
         let mut url = Url::parse(&client.authorize_url)
@@ -183,7 +209,7 @@ impl OAuthFlow {
         }
         Ok(Self {
             client: client.clone(),
-            listener,
+            listeners,
             redirect,
             verifier: Secret::new(verifier),
             state,
@@ -208,9 +234,20 @@ impl OAuthFlow {
         Ok(request_tokens(tls, &self.client.token_url, &form).await?)
     }
 
+    async fn accept(&self) -> std::io::Result<(tokio::net::TcpStream, std::net::SocketAddr)> {
+        match self.listeners.as_slice() {
+            [first, second, ..] => tokio::select! {
+                accepted = first.accept() => accepted,
+                accepted = second.accept() => accepted,
+            },
+            [only] => only.accept().await,
+            [] => unreachable!("start always binds one listener"),
+        }
+    }
+
     async fn code(&self) -> Result<Secret, OAuthError> {
         loop {
-            let (mut stream, _) = self.listener.accept().await.map_err(MailError::from)?;
+            let (mut stream, _) = self.accept().await.map_err(MailError::from)?;
             // One line is enough. Other programs on this computer can connect too, so nothing here
             // may block or fail the sign-in.
             let mut request = vec![0; 8192];

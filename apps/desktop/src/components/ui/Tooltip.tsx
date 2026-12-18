@@ -53,7 +53,7 @@ export function Tooltip({ label, shortcut, side = 'bottom', children }: TooltipP
         id={id}
         popover="manual"
         aria-hidden
-        className="pointer-events-none fixed inset-auto hidden m-0 items-center gap-2 rounded-control bg-ink px-2 py-1 text-small text-sheet open:flex"
+        className="tip-in pointer-events-none fixed inset-auto hidden m-0 items-center gap-2 glass-ink rounded-control bg-ink px-2 py-1 text-small text-sheet open:flex"
       >
         {label}
         {shortcut && <Kbd inverted>{shortcut}</Kbd>}

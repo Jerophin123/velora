@@ -6,7 +6,11 @@ use std::{
 
 use tauri::{
     App, AppHandle, DragDropEvent, Manager, Runtime, Theme, WebviewWindow, WebviewWindowBuilder,
-    Window, WindowEvent, Wry, plugin::TauriPlugin, webview::NewWindowResponse, window::Color,
+    Window, WindowEvent, Wry,
+    plugin::TauriPlugin,
+    utils::{WindowEffect, config::WindowEffectsConfig},
+    webview::NewWindowResponse,
+    window::Color,
 };
 use tauri_plugin_window_state::StateFlags;
 use velora_app_core::{AppConfig, Application};
@@ -30,8 +34,18 @@ pub const HIDDEN: &str = "--hidden";
 const DATA_DIR_ENV: &str = "VELORA_DATA_DIR";
 
 // Match `--desk` in apps/desktop/src/styles/tokens.css, so the window never flashes white.
-const LIGHT_BACKGROUND: Color = Color(0xe4, 0xe7, 0xe3, 0xff);
-const DARK_BACKGROUND: Color = Color(0x0d, 0x0f, 0x0e, 0xff);
+const LIGHT_BACKGROUND: Color = Color(0xe5, 0xe9, 0xf0, 0xff);
+const DARK_BACKGROUND: Color = Color(0x0f, 0x13, 0x1a, 0xff);
+
+/// Whether the window shows the system's material (Mica) through its background. Decided once.
+fn material() -> bool {
+    static MATERIAL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *MATERIAL.get_or_init(velora_platform::has_window_material)
+}
+
+/// Tells the page before its first script, so the start screen and the styles can count on it.
+#[cfg(windows)]
+const MATERIAL_SCRIPT: &str = "window.__veloraMaterial = true;";
 
 pub fn data_dir_override() -> Option<PathBuf> {
     std::env::var_os(DATA_DIR_ENV).filter(|value| !value.is_empty()).map(PathBuf::from)
@@ -111,6 +125,8 @@ pub fn start(app: &mut App, data_dir: Option<PathBuf>) -> Result<(), Box<dyn Err
     let state = AppState::new(application, log.ok());
     state.apply(&settings);
     app.manage(state);
+    #[cfg(not(windows))]
+    notifications::listen(app.handle());
     if let Err(error) = tray::create(app) {
         tracing::warn!(%error, "there is no tray icon");
     }
@@ -139,6 +155,17 @@ pub fn window_event(window: &Window, event: &WindowEvent) {
         {
             api.prevent_close();
             let _ = window.hide();
+            if let Some(window) = window.app_handle().get_webview_window(MAIN_WINDOW) {
+                rest(&window, true);
+            }
+        }
+        // Minimising, restoring and coming back from the tray.
+        WindowEvent::Resized(_) | WindowEvent::Focused(true) => {
+            if let Some(window) = window.app_handle().get_webview_window(MAIN_WINDOW) {
+                let away =
+                    window.is_minimized().unwrap_or(false) || !window.is_visible().unwrap_or(true);
+                rest(&window, away);
+            }
         }
         WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) if !paths.is_empty() => {
             let count = u32::try_from(paths.len()).unwrap_or(u32::MAX);
@@ -154,8 +181,53 @@ pub fn focus_main_window(app: &AppHandle) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+        rest(&window, false);
     }
 }
+
+/// Lets the webview give back memory while nobody can see it, and asks for it again when the window
+/// is back. Mail keeps arriving and is announced either way: that happens outside the webview.
+// The WebView2 bindings mark every call as unsafe. This is the only place VELORA makes one.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn rest<R: Runtime>(window: &WebviewWindow<R>, away: bool) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+        ICoreWebView2_19,
+    };
+    use windows::core::Interface;
+
+    static AWAY: AtomicBool = AtomicBool::new(false);
+    if AWAY.swap(away, Ordering::Relaxed) == away {
+        return;
+    }
+    let level = if away {
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+    } else {
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+    };
+    let result = window.with_webview(move |webview| {
+        // SAFETY: WebView2 is called on the thread that owns it, which `with_webview` runs on.
+        let set = unsafe {
+            webview
+                .controller()
+                .CoreWebView2()
+                .and_then(|core| core.cast::<ICoreWebView2_19>())
+                .and_then(|core| core.SetMemoryUsageTargetLevel(level))
+        };
+        // Older WebView2 runtimes do not know the level; they keep using memory as before.
+        if let Err(error) = set {
+            tracing::debug!(%error, "the webview kept its memory level");
+        }
+    });
+    if let Err(error) = result {
+        tracing::debug!(%error, "the webview kept its memory level");
+    }
+}
+
+#[cfg(not(windows))]
+fn rest<R: Runtime>(_window: &WebviewWindow<R>, _away: bool) {}
 
 pub fn is_focused(app: &AppHandle) -> bool {
     let window = app.get_webview_window(MAIN_WINDOW);
@@ -180,10 +252,14 @@ fn native_theme(theme: ThemePreference) -> Option<Theme> {
 }
 
 fn paint<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
-    window.set_background_color(Some(match window.theme()? {
-        Theme::Dark => DARK_BACKGROUND,
-        _ => LIGHT_BACKGROUND,
-    }))
+    let dark = matches!(window.theme()?, Theme::Dark);
+    if material() {
+        // The material follows the theme of VELORA, which can differ from the system's.
+        let effect = if dark { WindowEffect::MicaDark } else { WindowEffect::MicaLight };
+        window.set_effects(WindowEffectsConfig { effects: vec![effect], ..Default::default() })?;
+        return window.set_background_color(Some(Color(0, 0, 0, 0)));
+    }
+    window.set_background_color(Some(if dark { DARK_BACKGROUND } else { LIGHT_BACKGROUND }))
 }
 
 fn open_main_window(
@@ -222,9 +298,23 @@ fn open_main_window(
     if let Some(dir) = webview_dir {
         builder = builder.data_directory(dir);
     }
+    // WebView2 keeps a spare page process ready for pages that VELORA never opens. Tauri's own
+    // choices are kept: they turn off Edge's extra windows and its download check.
+    #[cfg(windows)]
+    {
+        builder = builder.additional_browser_args(
+            "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,SpareRendererForSitePerProcess",
+        );
+    }
+    #[cfg(windows)]
+    if material() {
+        builder = builder.transparent(true).initialization_script(MATERIAL_SCRIPT);
+    }
     let window = builder.build()?;
     paint(&window)?;
-    if !hidden {
+    if hidden {
+        rest(&window, true);
+    } else {
         window.show()?;
     }
     Ok(())

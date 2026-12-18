@@ -104,4 +104,12 @@ assistantConsent: string,
 /**
  * The same for the chat, which can look through more than the message on screen.
  */
-assistantChatConsent: string, };
+assistantChatConsent: string, 
+/**
+ * The version whose news the person has seen. Empty before the first.
+ */
+seenVersion: string, 
+/**
+ * The tour of VELORA waits for its first showing after the setup.
+ */
+tourPending: boolean, };

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Glyph } from '@/components/ui/Glyph';
 import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Banner, TextButton } from '@/components/ui/Banner';
@@ -186,10 +187,12 @@ export function AssistantSection() {
                   onChange={(event) => setKey(event.target.value)}
                 />
                 <Button type="submit" className="h-9" disabled={!key.trim()}>
+                  <Glyph name="lock" />
                   Store
                 </Button>
                 {status?.hasKey && (
                   <Button variant="ghost" className="h-9" onClick={() => void saveKey(null)}>
+                    <Glyph name="trash" />
                     Delete
                   </Button>
                 )}
@@ -209,6 +212,7 @@ export function AssistantSection() {
                   }
                 />
                 <Button className="h-9" disabled={models.isPending} onClick={() => models.mutate()}>
+                  <Glyph name="list" busy={models.isPending} />
                   {models.isPending ? 'Asking…' : 'List models'}
                 </Button>
               </div>
@@ -229,7 +233,7 @@ export function AssistantSection() {
                   )}
                   <ul
                     aria-label="Models"
-                    className="max-h-48 overflow-y-auto rounded-control border border-line p-1"
+                    className="max-h-48 overflow-y-auto rounded-box border border-line p-1"
                   >
                     {found?.length === 0 && (
                       <li className="px-2 py-1 text-ink-faint">
@@ -247,7 +251,7 @@ export function AssistantSection() {
                             setModel(name);
                             void save({ assistantModel: name });
                           }}
-                          className="w-full rounded-[6px] px-2 py-1 text-left font-mono text-small hover:bg-hover aria-pressed:bg-selected"
+                          className="w-full rounded-[10px] px-2 py-1 text-left font-mono text-small hover:bg-hover aria-pressed:bg-selected"
                         >
                           {name}
                         </button>
@@ -261,6 +265,7 @@ export function AssistantSection() {
                   disabled={check.isPending || !settings.assistantModel}
                   onClick={() => check.mutate()}
                 >
+                  <Glyph name="pulse" busy={check.isPending} />
                   {check.isPending ? 'Testing…' : 'Test the connection'}
                 </Button>
                 <p

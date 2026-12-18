@@ -7,6 +7,8 @@ interface MenuProps {
   /** The menu opens next to this element, which gets the focus back, or at this place. */
   anchor: HTMLElement | DOMRect | null;
   onClose: () => void;
+  /** At least as wide as the anchor, for the choices of a field. */
+  matchWidth?: boolean;
   children: ReactNode;
 }
 
@@ -15,7 +17,7 @@ const items = (menu: HTMLElement) => [
 ];
 
 /** A popup menu. Render it only while open. Arrow keys, Home, End and typing move through it. */
-export function Menu({ label, anchor, onClose, children }: MenuProps) {
+export function Menu({ label, anchor, onClose, matchWidth, children }: MenuProps) {
   const menu = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => {
@@ -29,6 +31,7 @@ export function Menu({ label, anchor, onClose, children }: MenuProps) {
     const before = document.activeElement;
     const place = anchor instanceof HTMLElement ? anchor.getBoundingClientRect() : anchor;
     const box = place ?? new DOMRect(innerWidth / 2 - 120, 120, 0, 0);
+    if (matchWidth) element.style.minWidth = `${Math.min(320, Math.max(200, box.width))}px`;
     element.showPopover();
     // Unlike the bounding box, these are not affected by the opening animation.
     const { offsetWidth: width, offsetHeight: height } = element;
@@ -40,7 +43,9 @@ export function Menu({ label, anchor, onClose, children }: MenuProps) {
     element.style.transformOrigin = `${box.left + box.width / 2 - left}px ${below ? '0' : '100%'}`;
     // A field that narrows the list comes first, but not the form for another time.
     const field = [...element.querySelectorAll('input')].find((input) => input.form === null);
-    (field ?? items(element)[0])?.focus();
+    const chosen = element.querySelector<HTMLElement>('[aria-checked="true"]');
+    (field ?? chosen ?? items(element)[0])?.focus();
+    chosen?.scrollIntoView({ block: 'nearest' });
     const outside = (event: PointerEvent) => {
       const target = event.target as Node;
       if (!element.contains(target) && !button?.contains(target)) close.current();
@@ -57,7 +62,7 @@ export function Menu({ label, anchor, onClose, children }: MenuProps) {
       const back = button ?? before;
       if (hadFocus && back instanceof HTMLElement) back.focus();
     };
-  }, [anchor]);
+  }, [anchor, matchWidth]);
 
   return (
     <div
@@ -91,7 +96,7 @@ export function Menu({ label, anchor, onClose, children }: MenuProps) {
         event.stopPropagation();
         next?.focus();
       }}
-      className="menu-open fixed inset-auto m-0 max-h-[min(420px,70vh)] max-w-[320px] min-w-[200px] overflow-y-auto rounded-control bg-raised p-1.5 text-ink shadow-float"
+      className="menu-open fixed inset-auto m-0 max-h-[min(420px,70vh)] max-w-[320px] min-w-[200px] overflow-y-auto glass rounded-box bg-raised p-1.5 text-ink shadow-float"
     >
       {children}
     </div>
@@ -126,7 +131,7 @@ export function MenuItem({
       disabled={disabled}
       onClick={onSelect}
       className={clsx(
-        'flex min-h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 py-1 text-left hover:bg-hover focus:bg-hover focus:outline-none disabled:opacity-45',
+        'flex min-h-8 w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1 text-left hover:bg-hover focus:bg-hover focus:outline-none disabled:opacity-45',
         danger && 'text-danger',
       )}
     >

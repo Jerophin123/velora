@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { CircleAlert, LoaderCircle, LockKeyhole, LockKeyholeOpen } from 'lucide-react';
+import { CircleAlert, LockKeyhole, LockKeyholeOpen } from 'lucide-react';
+import { Glyph } from '@/components/ui/Glyph';
 import { Button } from '@/components/ui/Button';
 import { ConnectionChecks } from '@/features/accounts/ConnectionChecks';
 import { isEncrypted } from '@/features/accounts/providers';
 import { StatusLine } from '@/features/accounts/StatusLine';
 import { call } from '@/lib/tauri/bridge';
 import type { AccountInfo } from '@/types/generated/AccountInfo';
+import { DoneBadge, Linking } from './DoneBadge';
 import { Frame } from './Frame';
 
 interface VerifyStepProps {
@@ -39,27 +41,31 @@ export function VerifyStep({ info, onBack, onNext }: VerifyStepProps) {
       footer={
         <>
           <Button variant="ghost" className="-ml-3" onClick={onBack}>
+            <Glyph name="back" />
             Back
           </Button>
           <span className="ml-auto" />
-          {error && !isFetching && <Button onClick={() => void refetch()}>Try again</Button>}
+          {error && !isFetching && (
+            <Button onClick={() => void refetch()}>
+              <Glyph name="refresh" />
+              Try again
+            </Button>
+          )}
           <Button variant="primary" autoFocus disabled={isFetching} onClick={onNext}>
+            <Glyph name="forward" />
             {error ? 'Continue anyway' : 'Continue'}
           </Button>
         </>
       }
     >
       {isFetching ? (
-        <p role="status" className="flex items-center gap-2.5 text-ink-soft">
-          <LoaderCircle
-            size={17}
-            strokeWidth={1.75}
-            className="animate-spin text-accent"
-            aria-hidden
-          />
-          Signing in to {account.incoming.host}
-          {account.outgoing && ` and ${account.outgoing.host}`}
-        </p>
+        <div className="flex flex-col gap-4">
+          <Linking />
+          <p role="status" className="text-ink-soft">
+            Signing in to {account.incoming.host}
+            {account.outgoing && ` and ${account.outgoing.host}`}
+          </p>
+        </div>
       ) : error ? (
         <p role="alert" className="selectable flex gap-2.5 text-pretty">
           <CircleAlert
@@ -71,7 +77,14 @@ export function VerifyStep({ info, onBack, onNext }: VerifyStepProps) {
           {error.message}
         </p>
       ) : (
-        data && <ConnectionChecks config={account} result={data} />
+        data && (
+          <div className="flex items-start gap-5">
+            <DoneBadge size={48} />
+            <div className="min-w-0 flex-1">
+              <ConnectionChecks config={account} result={data} />
+            </div>
+          </div>
+        )
       )}
       <div className="mt-5 flex flex-col gap-2 text-small text-ink-soft">
         <p className="flex items-start gap-1.5">

@@ -34,7 +34,7 @@ export function Conversation({ message, side }: ConversationProps) {
             <button
               type="button"
               onClick={() => openMessage(row.id)}
-              className="flex w-full items-baseline gap-3 rounded-control px-2 py-1 text-left hover:bg-hover"
+              className="flex w-full items-baseline gap-3 rounded-box px-2 py-1 text-left hover:bg-hover"
             >
               <span className={row.read ? 'shrink-0' : 'shrink-0 font-semibold'}>
                 {nameOf(row.from)}

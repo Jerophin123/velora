@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Glyph } from '@/components/ui/Glyph';
 import { TextButton } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { Switch } from '@/components/ui/Switch';
@@ -26,6 +27,7 @@ export function UpdatesSection({ updates }: { updates: Updates }) {
         >
           {() => (
             <Button onClick={() => void attempt(call('link_open', { url: RELEASES }))}>
+              <Glyph name="external" />
               Show all versions
             </Button>
           )}
@@ -57,15 +59,20 @@ function Here() {
           <span className="flex shrink-0 items-center gap-3">
             {version && (
               <TextButton onClick={() => void attempt(call('link_open', { url: newsOf(version) }))}>
-                What is new
+                <span className="inline-flex items-center gap-1">
+                  What is new
+                  <Glyph name="external" size={13} />
+                </span>
               </TextButton>
             )}
             {version ? (
               <Button variant="primary" disabled={running} onClick={() => void install()}>
+                <Glyph name="download" busy={running} />
                 Update and restart
               </Button>
             ) : (
               <Button disabled={look.isFetching} onClick={() => void look.refetch()}>
+                <Glyph name="refresh" busy={look.isFetching} />
                 Look for updates
               </Button>
             )}

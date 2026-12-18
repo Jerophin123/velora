@@ -7,7 +7,7 @@ import type { AttachmentEntry } from '@/types/generated/AttachmentEntry';
 import type { Newsletter } from '@/types/generated/Newsletter';
 import type { Rule } from '@/types/generated/Rule';
 import { DEFAULT_SETTINGS, fakeCore, message, WORK } from './fakeCore';
-import { openedSubject, resetStores, start } from './start';
+import { choose, openedSubject, resetStores, start } from './start';
 
 beforeEach(resetStores);
 
@@ -293,7 +293,7 @@ it('finds attachments, and tells stored files from missing ones', async () => {
   await user.click(await screen.findByRole('button', { name: 'Save plan.pdf' }));
   expect(core.calls('attachment_save')).toEqual([{ id: 'x1' }]);
   expect(screen.queryByRole('button', { name: 'Save later.pdf' })).not.toBeInTheDocument();
-  await user.selectOptions(screen.getByLabelText('Kind'), 'PDF');
+  await choose(user, screen.getByLabelText('Kind'), 'PDF');
   await waitFor(() =>
     expect(core.calls('attachments_list').at(-1)?.request).toMatchObject({ kind: 'pdf' }),
   );
@@ -322,8 +322,8 @@ describe('rules', () => {
     const dialog = within(screen.getByRole('dialog', { name: 'New rule' }));
     expect(dialog.getByRole('button', { name: 'Test' })).toBeDisabled();
     await user.type(dialog.getByLabelText('Name'), 'Large files');
-    await user.selectOptions(dialog.getByLabelText('Part of the message'), 'Size in MB');
-    await user.selectOptions(dialog.getByLabelText('Action'), 'Remind me to answer');
+    await choose(user, dialog.getByLabelText('Part of the message'), 'Size in MB');
+    await choose(user, dialog.getByLabelText('Action'), 'Remind me to answer');
     await user.click(dialog.getByRole('button', { name: 'Test' }));
     expect(await dialog.findByText(/1 of the latest 3 messages would match/)).toBeVisible();
     expect(core.world.rules).toEqual([]);

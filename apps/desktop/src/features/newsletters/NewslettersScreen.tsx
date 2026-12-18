@@ -135,7 +135,7 @@ function Entry({ newsletter }: { newsletter: Newsletter }) {
       <button
         type="button"
         onClick={() => openSearch(`from:${sender.email}`)}
-        className="min-w-0 flex-1 rounded-control text-left"
+        className="min-w-0 flex-1 rounded-box text-left"
       >
         <span className="flex items-baseline gap-2">
           <span className="shrink-0 truncate font-medium">{name}</span>

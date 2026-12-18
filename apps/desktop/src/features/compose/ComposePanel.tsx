@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { IconButton } from '@/components/ui/IconButton';
+import { usePresence } from '@/hooks/usePresence';
 import { draftsQuery } from '@/lib/api/mail';
 import { call } from '@/lib/tauri/bridge';
 import { useChat } from '@/features/chat/chatStore';
@@ -20,18 +20,28 @@ export function ComposePanel() {
   const { activeId, openIds, below, large } = useCompose();
   const aside = openIds.filter((id) => id !== activeId);
   const chat = useChat((state) => state.open);
+  // A panel that leaves keeps its place, so an answer below a message does not become a window.
+  const { shown, leaving } = usePresence(
+    activeId === null ? null : { id: activeId, below, large },
+    180,
+    (a, b) => a.id === b.id && a.below === b.below && a.large === b.large,
+  );
   return (
     <div
       // Beside the chat where there is room for both, and above it otherwise.
       data-chat={chat || undefined}
       className="pointer-events-none fixed right-5 bottom-5 z-40 flex max-h-[calc(100vh-40px-var(--window-bar-height,0px))] flex-col items-end gap-2 min-[1100px]:data-chat:right-[410px]"
     >
-      {/* One cell for both, so that a panel that leaves does not push the next one away. The
-          "popLayout" of Motion would add a style element, which the security policy forbids. */}
       <div className="grid min-h-0 grid-rows-[minmax(0,1fr)] justify-items-end">
-        <AnimatePresence>
-          {activeId && <Panel key={activeId} id={activeId} below={below} large={large} />}
-        </AnimatePresence>
+        {shown && (
+          <Panel
+            key={shown.id}
+            id={shown.id}
+            below={shown.below}
+            large={shown.large}
+            leaving={leaving}
+          />
+        )}
       </div>
       {aside.length > 0 && <Aside ids={aside} />}
     </div>
@@ -73,13 +83,15 @@ interface PanelProps {
   id: string;
   below: string | null;
   large: boolean;
+  /** Animates away, see `usePresence`. */
+  leaving: boolean;
 }
 
 /**
  * The editor lives in an element of its own that is moved between the open message and a window.
  * So nothing that is being written is lost or loaded again when it moves.
  */
-function Panel({ id, below, large }: PanelProps) {
+function Panel({ id, below, large, leaving }: PanelProps) {
   const forget = useCompose((state) => state.forget);
   const place = useCompose((state) => state.place);
   const frame = useRef<HTMLElement>(null);
@@ -109,16 +121,13 @@ function Panel({ id, below, large }: PanelProps) {
   return (
     <>
       {!inline && (
-        <motion.section
+        <section
           ref={frame}
           role="dialog"
           aria-label="New message"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 8 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
+          data-leaving={leaving || undefined}
           data-large={large || undefined}
-          className="pointer-events-auto col-start-1 row-start-1 flex h-[620px] max-h-full min-h-0 w-[min(620px,calc(100vw-40px))] shrink flex-col rounded-panel bg-raised shadow-float data-large:h-[calc(100vh-40px-var(--window-bar-height,0px))] data-large:w-[min(960px,calc(100vw-40px))]"
+          className="compose-in pointer-events-auto col-start-1 row-start-1 flex h-[620px] max-h-full min-h-0 w-[min(620px,calc(100vw-40px))] shrink flex-col rounded-panel bg-raised shadow-float data-large:h-[calc(100vh-40px-var(--window-bar-height,0px))] data-large:w-[min(960px,calc(100vw-40px))]"
         />
       )}
       {createPortal(

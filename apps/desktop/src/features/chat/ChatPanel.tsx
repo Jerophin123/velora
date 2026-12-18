@@ -375,7 +375,7 @@ function EntryView({ entry }: { entry: Entry }) {
   switch (entry.kind) {
     case 'person':
       return (
-        <p className="selectable max-w-[88%] self-end rounded-control bg-selected px-3 py-2 wrap-anywhere whitespace-pre-wrap">
+        <p className="selectable max-w-[88%] self-end rounded-box bg-selected px-3 py-2 wrap-anywhere whitespace-pre-wrap">
           {entry.text}
         </p>
       );
@@ -442,7 +442,7 @@ function CardView({ id, card }: { id: number; card: Card }) {
   const [all, setAll] = useState(false);
   const shown = all ? messages : messages.slice(0, MOST_SHOWN);
   return (
-    <section aria-label={title} className="rounded-control border border-line-strong p-3.5">
+    <section aria-label={title} className="rounded-box border border-line-strong p-3.5">
       <h3 className="mb-2 font-semibold">{title}</h3>
       {facts.length > 0 && (
         <dl className="selectable mb-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5">
@@ -479,7 +479,7 @@ function CardView({ id, card }: { id: number; card: Card }) {
         </ul>
       )}
       {text !== undefined && (
-        <p className="selectable mb-2 max-h-72 overflow-y-auto rounded-control bg-hover p-3 wrap-anywhere whitespace-pre-wrap">
+        <p className="selectable mb-2 max-h-72 overflow-y-auto rounded-box bg-hover p-3 wrap-anywhere whitespace-pre-wrap">
           {text}
         </p>
       )}

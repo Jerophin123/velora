@@ -89,7 +89,8 @@ function Content(props: MessageBodyProps) {
       tabIndex={0}
       aria-label="Message text"
       role="region"
-      className="min-h-0 flex-1 overflow-y-auto"
+      // A message can be light or dark on its own, so plain text brings its own colours.
+      className={`min-h-0 flex-1 overflow-y-auto bg-sheet text-ink ${dark ? 'on-dark' : 'on-light'}`}
     >
       <div
         className={`selectable mx-auto max-w-[720px] px-7 pt-5 pb-12 wrap-anywhere whitespace-pre-wrap ${SIZES[readingSize]}`}

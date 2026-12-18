@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Glyph } from '@/components/ui/Glyph';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
@@ -185,11 +186,13 @@ function ResetRow() {
                 setConfirming(false);
               }}
             >
+              <Glyph name="undo" busy={reset.isPending} />
               Restore defaults
             </Button>
           </div>
         ) : (
           <Button disabled={reset.isPending} onClick={() => setConfirming(true)}>
+            <Glyph name="undo" />
             Restore…
           </Button>
         )

@@ -1,5 +1,6 @@
 //! Notifications of Windows with buttons and a field to answer in.
 
+use crate::ToastResponse;
 use std::{
     collections::VecDeque,
     sync::{Mutex, PoisonError},
@@ -34,14 +35,6 @@ pub struct Toast<'a> {
     /// What a press reports, and the text on the button. Windows shows five at most, with the one
     /// that sends the reply and the one that dismisses the notification.
     pub buttons: &'a [(&'a str, &'a str)],
-}
-
-/// What a person did with a notification.
-#[derive(Debug, PartialEq, Eq)]
-pub enum ToastResponse {
-    Opened,
-    Replied(String),
-    Pressed(String),
 }
 
 /// `app_id` is the identifier the installer registered, under which Windows shows the notification.

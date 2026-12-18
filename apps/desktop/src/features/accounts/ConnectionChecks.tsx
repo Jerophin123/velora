@@ -26,7 +26,7 @@ export function ConnectionChecks({ config, result }: ConnectionChecksProps) {
   return (
     <ul aria-label="Connection" className="flex flex-col gap-2">
       {checks.map((check) => (
-        <li key={check.name} className="flex items-start gap-3 rounded-control bg-hover p-3">
+        <li key={check.name} className="flex items-start gap-3 rounded-box bg-hover p-3">
           <CircleCheck size={18} strokeWidth={1.75} className="text-accent" aria-hidden />
           <div className="min-w-0">
             <div className="font-medium">{check.name} works</div>

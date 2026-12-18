@@ -63,7 +63,7 @@ export function RewriteMenu({ draftId, text, onUse }: RewriteMenuProps) {
           )}
           {answer.data && (
             <>
-              <p className="selectable max-h-[50vh] overflow-y-auto rounded-control bg-hover p-4 text-read wrap-anywhere whitespace-pre-wrap">
+              <p className="selectable max-h-[50vh] overflow-y-auto rounded-box bg-hover p-4 text-read wrap-anywhere whitespace-pre-wrap">
                 {answer.data.text}
               </p>
               <p className="mt-2">

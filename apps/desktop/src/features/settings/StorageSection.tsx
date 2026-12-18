@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Glyph } from '@/components/ui/Glyph';
 import { useState } from 'react';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { Button } from '@/components/ui/Button';
@@ -76,6 +77,7 @@ export function StorageSection() {
                   .finally(() => setBusy(null));
               }}
             >
+              <Glyph name="shield" busy={busy === 'check'} />
               {busy === 'check' ? 'Checking…' : 'Check'}
             </Button>
           )}
@@ -106,6 +108,7 @@ export function StorageSection() {
                 void attempt(call('refused_clear')).then(() => refresh(client, 'storage'))
               }
             >
+              <Glyph name="trash" />
               Clear refused changes
             </Button>
           </div>
@@ -128,12 +131,18 @@ export function StorageSection() {
                   .finally(() => setBusy(null));
               }}
             >
+              <Glyph name="download" busy={busy === 'backup'} />
               {busy === 'backup' ? 'Backing up…' : 'Back up…'}
             </Button>
           )}
         </Row>
         <Row label="Restore a backup" hint="VELORA restarts with the content of the backup.">
-          {() => <Button onClick={() => setRestoring(true)}>Restore…</Button>}
+          {() => (
+            <Button onClick={() => setRestoring(true)}>
+              <Glyph name="undo" />
+              Restore…
+            </Button>
+          )}
         </Row>
         {problem && (
           <p role="alert" className="py-3 text-danger">

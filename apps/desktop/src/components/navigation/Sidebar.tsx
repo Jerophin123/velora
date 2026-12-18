@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { Menu, MenuItem } from '@/components/ui/Menu';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { ProviderMark } from '@/features/accounts/ProviderLogo';
 import { statusOf } from '@/features/accounts/status';
 import { useChat } from '@/features/chat/chatStore';
 import { useCompose } from '@/features/compose/composeStore';
@@ -157,6 +158,7 @@ export function Sidebar({ focus, onShowShortcuts }: SidebarProps) {
       )}
       {accounts.length > 0 && (
         <Group
+          tour="accounts"
           title={rail ? undefined : 'Accounts'}
           folded={!rail && isFolded('accounts')}
           onFold={() => fold('accounts')}
@@ -204,11 +206,17 @@ export function Sidebar({ focus, onShowShortcuts }: SidebarProps) {
             label="Write a message"
             shortcut={keyLabel(keys.compose)}
             tooltipSide="right"
+            data-tour="write"
             className="bg-accent text-accent-ink! hover:bg-accent! hover:brightness-110"
             onClick={() => void start('new')}
           />
         ) : (
-          <Button variant="primary" className="h-9 flex-1" onClick={() => void start('new')}>
+          <Button
+            variant="primary"
+            className="shine h-9 flex-1"
+            data-tour="write"
+            onClick={() => void start('new')}
+          >
             <PenLine size={16} strokeWidth={1.75} aria-hidden />
             Write
           </Button>
@@ -217,6 +225,7 @@ export function Sidebar({ focus, onShowShortcuts }: SidebarProps) {
           icon={Search}
           label="Search all mail"
           shortcut={keyLabel(keys.searchAll)}
+          data-tour="search"
           className={rail ? '' : 'size-9!'}
           onClick={() => openSearch()}
         />
@@ -224,6 +233,7 @@ export function Sidebar({ focus, onShowShortcuts }: SidebarProps) {
           icon={MessagesSquare}
           label="Ask VELORA"
           shortcut={keyLabel(keys.ask)}
+          data-tour="ask"
           aria-pressed={chat.open}
           className={`aria-pressed:bg-selected aria-pressed:text-ink ${rail ? '' : 'size-9!'}`}
           onClick={() => chat.setOpen(!chat.open)}
@@ -250,6 +260,7 @@ export function Sidebar({ focus, onShowShortcuts }: SidebarProps) {
                   {places.length > 0 && (
                     // The icons of the rail have no room for titles, so it leaves folded groups out.
                     <Group
+                      tour={id === GROUPS[0]?.id ? 'places' : undefined}
                       title={rail ? undefined : (title ?? undefined)}
                       folded={title !== null && isFolded(id)}
                       onFold={() => fold(id)}
@@ -283,7 +294,10 @@ export function Sidebar({ focus, onShowShortcuts }: SidebarProps) {
       </div>
 
       <UpdateNotice rail={rail} />
-      <div className="-mx-2.5 flex shrink-0 items-center gap-1 border-t border-line px-2.5 pt-2.5 in-data-rail:mx-0 in-data-rail:flex-col in-data-rail:px-0">
+      <div
+        data-tour="tools"
+        className="-mx-2.5 flex shrink-0 items-center gap-1 border-t border-line px-2.5 pt-2.5 in-data-rail:mx-0 in-data-rail:flex-col in-data-rail:px-0"
+      >
         {focus.active && rail ? (
           <IconButton
             icon={EyeOff}
@@ -374,8 +388,12 @@ function AccountEntry({ info, rail, mailboxes, item }: AccountEntryProps) {
   const target: MailView = { kind: 'mailbox', mailboxId: inbox?.id ?? '' };
   const { label, tone } = statusOf(info);
   const mark = (
-    <span className="relative grid size-[17px] place-items-center rounded-[5px] bg-accent-soft text-[10px] font-semibold text-accent uppercase">
-      {account.name.charAt(0)}
+    <span className="relative grid size-[17px] place-items-center text-[11px] font-semibold text-accent uppercase">
+      {account.provider === 'custom' ? (
+        account.name.charAt(0)
+      ) : (
+        <ProviderMark provider={account.provider} size={15} />
+      )}
       {(tone === 'bad' || tone === 'quiet') && (
         <span className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full bg-danger" />
       )}
@@ -392,6 +410,7 @@ function AccountEntry({ info, rail, mailboxes, item }: AccountEntryProps) {
           count={inbox?.unread ?? 0}
           active={screen === 'mail' && sameView(view, target)}
           onClick={() => openView(target)}
+          roomForArrow={others.length > 0}
         />
         {!rail && others.length > 0 && (
           <button
@@ -418,12 +437,14 @@ interface GroupProps {
   title?: string | undefined;
   folded?: boolean;
   onFold?: () => void;
+  /** Where the tour of VELORA points. */
+  tour?: string | undefined;
   children: ReactNode;
 }
 
-function Group({ title, folded = false, onFold, children }: GroupProps) {
+function Group({ title, folded = false, onFold, tour, children }: GroupProps) {
   return (
-    <div className="mb-3 w-full shrink-0 last:mb-0">
+    <div data-tour={tour} className="mb-3 w-full shrink-0 last:mb-0">
       {title && (
         <h2>
           <button
@@ -456,11 +477,22 @@ interface NavItemProps {
   detail?: string | undefined;
   depth?: number;
   active?: boolean;
+  /** Keeps the label clear of the arrow that unfolds an account. */
+  roomForArrow?: boolean;
   onClick: () => void;
   onContextMenu?: (event: MouseEvent) => void;
 }
 
-function NavItem({ rail, label, icon, count = 0, detail, depth = 0, ...props }: NavItemProps) {
+function NavItem({
+  rail,
+  label,
+  icon,
+  count = 0,
+  detail,
+  depth = 0,
+  roomForArrow = false,
+  ...props
+}: NavItemProps) {
   const name = [label, count > 0 && `${count} ${props.counted ?? 'unread'}`, detail]
     .filter(Boolean)
     .join(', ');
@@ -472,9 +504,10 @@ function NavItem({ rail, label, icon, count = 0, detail, depth = 0, ...props }: 
       onClick={props.onClick}
       onContextMenu={props.onContextMenu}
       style={depth > 0 ? { paddingLeft: 10 + Math.min(depth, 5) * 12 } : undefined}
-      className="relative flex h-8 w-full items-center gap-2.5 rounded-control px-2.5 text-ink-soft transition duration-150 in-data-rail:w-9 in-data-rail:justify-center in-data-rail:px-0 hover:bg-hover hover:text-ink aria-[current]:bg-selected aria-[current]:font-medium aria-[current]:text-ink"
+      data-arrow={(roomForArrow && !rail) || undefined}
+      className="relative flex h-8 w-full items-center gap-2.5 rounded-control px-2.5 data-arrow:pr-7 text-ink-soft transition duration-150 in-data-rail:w-9 in-data-rail:justify-center in-data-rail:px-0 hover:bg-hover hover:text-ink aria-[current]:bg-selected aria-[current]:font-medium aria-[current]:text-ink"
     >
-      <span className="grid size-[18px] shrink-0 place-items-center">{icon}</span>
+      <span className="nav-icon grid size-[18px] shrink-0 place-items-center">{icon}</span>
       {!rail && <span className="truncate">{label}</span>}
       {!rail && detail && <span className="ml-auto shrink-0 text-small text-danger">{detail}</span>}
       {count > 0 &&
@@ -482,7 +515,10 @@ function NavItem({ rail, label, icon, count = 0, detail, depth = 0, ...props }: 
           <span className="absolute top-1 right-1 size-1.5 rounded-full bg-accent" />
         ) : (
           // Leaves room for the arrow that unfolds an account.
-          <span className="mr-4 ml-auto shrink-0 text-small font-medium text-accent tabular-nums">
+          <span
+            key={count}
+            className="count-pop mr-4 ml-auto shrink-0 in-data-arrow:mr-0 text-small font-medium text-accent tabular-nums"
+          >
             {count.toLocaleString()}
           </span>
         ))}

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Glyph } from '@/components/ui/Glyph';
 import { BellOff } from 'lucide-react';
 import { Banner, TextButton } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
@@ -48,7 +49,10 @@ function Check() {
         <p className="mr-auto text-small text-pretty text-ink-faint">
           If no example appears, check “Do not disturb” in Windows.
         </p>
-        <Button onClick={() => void attempt(call('notice_test'))}>Show an example</Button>
+        <Button onClick={() => void attempt(call('notice_test'))}>
+          <Glyph name="bell" />
+          Show an example
+        </Button>
       </div>
     </div>
   );

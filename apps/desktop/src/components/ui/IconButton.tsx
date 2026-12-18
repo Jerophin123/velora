@@ -27,7 +27,7 @@ export function IconButton({
         type="button"
         aria-label={label}
         className={clsx(
-          'grid size-8 place-items-center rounded-control text-ink-soft transition duration-150 hover:bg-hover hover:text-ink',
+          'press grid size-8 place-items-center rounded-control text-ink-soft transition duration-150 hover:bg-hover hover:text-ink',
           'disabled:pointer-events-none disabled:opacity-40',
           className,
         )}

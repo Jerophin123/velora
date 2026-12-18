@@ -20,6 +20,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { MenuItem, MenuLine } from '@/components/ui/Menu';
 import { MenuButton } from '@/components/ui/MenuButton';
 import { SendIcon } from '@/components/ui/SendIcon';
+import { Select } from '@/components/ui/TextField';
 import { TimeMenu } from '@/components/ui/TimeMenu';
 import { MOD_LABEL } from '@/constants/platform';
 import { GenerateDialog } from '@/features/generate/GenerateDialog';
@@ -214,21 +215,21 @@ export function DraftEditor({ draft, large, inline }: DraftEditorProps) {
 
       {identities.length > 1 && (
         <div className="mx-5 flex items-center border-b border-line focus-within:border-accent">
-          <label htmlFor="compose-from" className="w-16 shrink-0 text-ink-faint">
+          <span aria-hidden className="w-16 shrink-0 text-ink-faint">
             From
-          </label>
-          <select
-            id="compose-from"
+          </span>
+          <Select
+            label="From"
+            bare
+            plain
             value={content.identityId}
-            onChange={(event) => changeIdentity(event.target.value)}
-            className="h-9 min-w-0 flex-1 bg-raised focus:outline-none"
-          >
-            {identities.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name ? `${option.name} <${option.email}>` : option.email}
-              </option>
-            ))}
-          </select>
+            options={identities.map((option) => ({
+              value: option.id,
+              label: option.name ? `${option.name} <${option.email}>` : option.email,
+            }))}
+            onChange={changeIdentity}
+            className="min-w-0 flex-1"
+          />
         </div>
       )}
       <div className="relative">

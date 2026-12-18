@@ -90,7 +90,7 @@ export function GenerateDialog(props: GenerateDialogProps) {
           </p>
         )}
         {answer.data && (
-          <section aria-label="Proposed email" className="mt-5 rounded-control bg-hover p-4">
+          <section aria-label="Proposed email" className="mt-5 rounded-box bg-hover p-4">
             {answer.data.subject && (
               <h3 className="selectable mb-2 font-semibold">{answer.data.subject}</h3>
             )}

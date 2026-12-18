@@ -18,6 +18,8 @@ button out. Nothing is simulated.
 1. In [Microsoft Entra](https://entra.microsoft.com/), register an application for accounts in any
    organisation and personal accounts.
 2. Add the platform **Mobile and desktop applications** with the redirect address `http://localhost`.
+   Microsoft ignores the port of a `localhost` redirect, so VELORA sends `http://localhost:<port>/`
+   and listens on both `127.0.0.1` and `::1`.
 3. Add the delegated permissions `IMAP.AccessAsUser.All`, `SMTP.Send` and `offline_access`.
 4. No secret is needed. Some organisations require their administrator's consent.
 
@@ -45,6 +47,7 @@ it from the program; the protection comes from PKCE and the redirect to this com
 ## How it works
 
 Authorization code with PKCE in the system browser (RFC 8252). VELORA listens on a random port of
-`127.0.0.1` for the answer and checks `state`. The tokens go straight from Rust to the system's
+`127.0.0.1` for the answer (for Microsoft also `::1`, behind the name `localhost`) and checks
+`state`. The tokens go straight from Rust to the system's
 credential store; the interface only ever holds a random id of the sign-in. Access tokens are renewed
 shortly before they expire. If a provider ends the session, the account asks to sign in again.

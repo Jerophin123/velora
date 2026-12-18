@@ -47,12 +47,12 @@ export function Segmented<Value extends string>(props: SegmentedProps<Value>) {
       <span
         ref={pill}
         aria-hidden
-        className="segment-pill absolute inset-y-[3px] rounded-[6px] bg-raised shadow-panel"
+        className="segment-pill absolute inset-y-[3px] rounded-full bg-raised shadow-panel"
       />
       {props.options.map((option) => (
         <label
           key={option.value}
-          className="relative rounded-[6px] px-2.5 py-0.5 text-small font-medium text-ink-soft transition-colors duration-150 hover:text-ink has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent"
+          className="relative rounded-full px-2.5 py-0.5 text-small font-medium text-ink-soft transition-colors duration-150 hover:text-ink has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent"
         >
           <input
             type="radio"

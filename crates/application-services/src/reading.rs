@@ -81,24 +81,24 @@ pub struct Reading {
 }
 
 const PAGE_STYLE: &str = ":root{color-scheme:light}\
-body{margin:0;padding:20px 24px;font:15px/1.55 system-ui,sans-serif;color:#1b1f1d;overflow-wrap:break-word}\
+body{margin:0;padding:20px 24px;font:15px/1.55 system-ui,sans-serif;color:#141a24;overflow-wrap:break-word}\
 img{max-width:100%;height:auto}table{max-width:100%}\
-blockquote{margin:0 0 0 4px;padding-left:14px;border-left:2px solid #d5dad6;color:#59615c}\
+blockquote{margin:0 0 0 4px;padding-left:14px;border-left:2px solid #d4dae4;color:#566074}\
 pre{white-space:pre-wrap}";
 
 /// A picture that was not loaded gets a quiet surface, so that its place and its description can be
 /// seen. Pictures of one pixel only count who reads.
 const BLOCKED_STYLE: &str = "img[src^=\"http\" i]:not([width=\"1\"],[height=\"1\"],[width=\"0\"],[height=\"0\"])\
-{background:#8080801f;color:#59615c;font:13px/1.4 system-ui,sans-serif;border-radius:4px}";
+{background:#8080801f;color:#566074;font:13px/1.4 system-ui,sans-serif;border-radius:4px}";
 
 /// Turns light and dark around but keeps the hues. White becomes `--sheet` of the dark theme, see
 /// apps/desktop/src/styles/tokens.css. Pictures are turned back.
-const DARK_STYLE: &str = "html{background:#fff;filter:invert(.91) hue-rotate(180deg)}\
+const DARK_STYLE: &str = "html{background:#fff;filter:invert(.88) hue-rotate(180deg)}\
 body{min-height:100vh;box-sizing:border-box}\
 img{filter:invert(1) hue-rotate(180deg) contrast(1.1)}";
 
 /// The filter does not reach the scroll bar of the page.
-const DARK_BAR: &str = "html{scrollbar-color:#4a514c #161917}";
+const DARK_BAR: &str = "html{scrollbar-color:#4f596a #1f2632}";
 
 /// Surrounds sanitised HTML with a page for the message frame.
 pub fn page(html: &str, reading: Reading) -> MessageDocument {

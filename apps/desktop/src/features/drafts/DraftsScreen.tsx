@@ -83,7 +83,7 @@ function Entry({ draft }: { draft: Draft }) {
         type="button"
         disabled={state === 'sending'}
         onClick={() => (state === 'queued' ? void takeBack() : openDraft(id))}
-        className="min-w-[200px] flex-1 rounded-control text-left"
+        className="min-w-[200px] flex-1 rounded-box text-left"
       >
         <span className="flex items-baseline gap-2">
           <span className="truncate font-medium">{content.subject || 'No subject'}</span>

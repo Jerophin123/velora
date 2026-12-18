@@ -1,11 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-splash>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>VELORA</title>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/src/styles/splash.css" />
   </head>
   <body>
+    <!-- The mail M of Logo.tsx. Shown from the first frame until the core and the settings are ready. Bootstrap.tsx removes it. -->
+    <div id="splash" aria-hidden="true">
+      <svg
+        viewBox="208 298 608 432"
+        fill="none"
+        stroke-width="76"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path class="splash-outer" pathLength="1" d="M248 690V338L512 690 776 338V690" />
+        <path class="splash-inner" pathLength="1" d="M404 338 512 482 620 338" />
+      </svg>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

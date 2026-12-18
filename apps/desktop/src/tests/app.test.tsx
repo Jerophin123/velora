@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/app/App';
 import { DEFAULT_SETTINGS, failure, fakeCore, READY } from './fakeCore';
 import { viewport } from './setup';
-import { resetStores, start } from './start';
+import { choose, resetStores, start } from './start';
 
 beforeEach(resetStores);
 
@@ -237,13 +237,17 @@ describe('first start', () => {
 
     const incoming = within(await screen.findByRole('group', { name: 'Incoming mail (IMAP)' }));
     const outgoing = within(screen.getByRole('group', { name: 'Outgoing mail (SMTP)' }));
-    await user.selectOptions(outgoing.getByLabelText('Security'), 'STARTTLS');
+    await choose(user, outgoing.getByLabelText('Security'), 'STARTTLS');
     expect(outgoing.getByLabelText('Port')).toHaveValue('587');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    await user.selectOptions(incoming.getByLabelText('Security'), 'None');
+    await choose(user, incoming.getByLabelText('Security'), 'None');
     expect(incoming.getByLabelText('Port')).toHaveValue('143');
     expect(screen.getByRole('alert')).toHaveTextContent('Without encryption');
-    await user.selectOptions(outgoing.getByLabelText('Sign-in for outgoing mail'), 'own');
+    await choose(
+      user,
+      outgoing.getByLabelText('Sign-in for outgoing mail'),
+      'Own user name and password',
+    );
     await user.clear(outgoing.getByLabelText('Outgoing user name'));
     await user.type(outgoing.getByLabelText('Outgoing user name'), 'relay');
     await user.type(outgoing.getByLabelText('Outgoing password'), 'other');
@@ -316,4 +320,86 @@ describe('command palette', () => {
     expect(await screen.findByRole('heading', { name: 'Rules', level: 1 })).toBeVisible();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
+});
+
+describe('what is new and the tour', () => {
+  /** Pages through the news to its last page. */
+  const toTheEnd = async (user: ReturnType<typeof userEvent.setup>) => {
+    const start = screen.queryByRole('button', { name: 'See what is new' });
+    if (start) await user.click(start);
+    while (screen.queryByRole('button', { name: 'Next' })) {
+      await user.click(screen.getByRole('button', { name: 'Next' }));
+    }
+  };
+
+  it('shows the news of a new version once, then VELORA', async () => {
+    const core = fakeCore({
+      handlers: { system_status: () => ({ ...READY, appVersion: '1.0.0' }) },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    const news = await screen.findByRole('main', { name: 'What is new' });
+    expect(within(news).getByRole('heading', { name: 'VELORA 1.0' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'See what is new' }));
+    expect(screen.getByRole('heading', { name: 'Light or dark, per message' })).toBeVisible();
+    await toTheEnd(user);
+    expect(screen.getByRole('heading', { name: 'And a few smaller things' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Continue to VELORA' }));
+    await screen.findByRole('navigation', { name: 'Main' });
+    expect(core.world.settings.seenVersion).toBe('1.0.0');
+    expect(core.world.settings.tourPending).toBe(false);
+  });
+
+  it('starts the tour from the news, and ends it for good', async () => {
+    const core = fakeCore({
+      handlers: { system_status: () => ({ ...READY, appVersion: '1.0.0' }) },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole('main', { name: 'What is new' });
+    await toTheEnd(user);
+    await user.click(screen.getByRole('button', { name: 'Show me around' }));
+    const tour = await screen.findByRole('dialog', { name: 'Welcome to VELORA' });
+    await user.click(within(tour).getByRole('button', { name: 'Start' }));
+    while (!screen.queryByRole('button', { name: 'Done' })) {
+      await user.click(screen.getByRole('button', { name: 'Next' }));
+    }
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(core.world.settings.tourPending).toBe(false);
+  });
+
+  it('gives someone new the tour instead of the news', async () => {
+    const core = fakeCore({ settings: { ...DEFAULT_SETTINGS, setupStep: 'welcome' } });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: 'Look around first' }));
+    expect(await screen.findByRole('dialog', { name: 'Welcome to VELORA' })).toBeVisible();
+    expect(core.world.settings.seenVersion).toBe(READY.appVersion);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(core.world.settings.tourPending).toBe(false));
+  });
+});
+
+describe('checking for mail', () => {
+  it('turns its arrows until the accounts have answered', async () => {
+    let answer = () => {};
+    fakeCore({
+      handlers: {
+        sync_now: () =>
+          new Promise<null>((done) => {
+            answer = () => done(null);
+          }),
+      },
+    });
+    const user = await start();
+    await user.keyboard('h');
+    await user.keyboard('1');
+    const check = await screen.findByRole('button', { name: 'Check for mail' });
+    expect(check).toHaveAttribute('aria-busy', 'false');
+    await user.click(check);
+    expect(check).toHaveAttribute('aria-busy', 'true');
+    answer();
+    await waitFor(() => expect(check).toHaveAttribute('aria-busy', 'false'), { timeout: 3000 });
+  }, 10_000);
 });

@@ -164,6 +164,8 @@ jobs:
           cd packages
           rm -- *.sig
           sha256sum -- * > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "VELORA ${GITHUB_REF_NAME#v}" \
+          # Versions before 1.0.0, and tags such as v1.1.0-beta.1, are for trying out.
+          case "$GITHUB_REF_NAME" in v0.* | *-*) early=--prerelease ;; *) early= ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag $early --title "VELORA ${GITHUB_REF_NAME#v}" \
             --notes-file "../docs/release/notes/$GITHUB_REF_NAME.md" -- *
           gh workflow run apt.yml --ref main

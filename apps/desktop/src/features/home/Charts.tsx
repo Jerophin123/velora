@@ -137,7 +137,7 @@ export function Traffic() {
             </div>
             {picked && shown !== null && (
               <div
-                className={`pointer-events-none absolute top-0 z-10 rounded-control bg-raised px-3 py-2 text-small whitespace-nowrap shadow-float ${shown < days.length / 2 ? 'translate-x-2' : '-translate-x-[calc(100%+8px)]'}`}
+                className={`pointer-events-none absolute top-0 z-10 rounded-box bg-raised px-3 py-2 text-small whitespace-nowrap shadow-float ${shown < days.length / 2 ? 'translate-x-2' : '-translate-x-[calc(100%+8px)]'}`}
                 style={{
                   left: `${((shown + (shown < days.length / 2 ? 1 : 0)) / days.length) * 100}%`,
                 }}
@@ -176,7 +176,7 @@ function Bar({ icon, label, hint, count, largest, onClick }: BarProps) {
         type="button"
         title={hint}
         onClick={onClick}
-        className="-mx-2 grid w-[calc(100%+16px)] grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 rounded-control px-2 py-1.5 text-left transition duration-100 hover:bg-hover"
+        className="-mx-2 grid w-[calc(100%+16px)] grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 rounded-box px-2 py-1.5 text-left transition duration-100 hover:bg-hover"
       >
         <span className="flex min-w-0 items-center gap-2">
           {icon}

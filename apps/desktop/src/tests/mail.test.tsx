@@ -156,7 +156,7 @@ describe('untrusted content', () => {
     expect(core.calls('sender_trust')).toEqual([]);
   });
 
-  it('follows the dark theme, unless its own colours are asked for', async () => {
+  it('follows the theme, unless one message is asked to be light or dark', async () => {
     const settings = { ...DEFAULT_SETTINGS, theme: 'dark' } as const;
     fakeCore({ settings, messages: [message('m1', { hasHtml: true })] });
     const user = await start();
@@ -164,9 +164,21 @@ describe('untrusted content', () => {
     const frame = await screen.findByTitle('Message text');
     expect(frame.getAttribute('src')).toContain('dark=1');
     const bar = within(screen.getByRole('toolbar', { name: 'Message actions' }));
-    await user.click(bar.getByRole('button', { name: 'More' }));
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Show original colours' }));
+    await user.click(bar.getByRole('button', { name: 'Show this message light' }));
     expect(screen.getByTitle('Message text').getAttribute('src')).not.toContain('dark');
+    await user.click(bar.getByRole('button', { name: 'Show this message dark' }));
+    expect(screen.getByTitle('Message text').getAttribute('src')).toContain('dark=1');
+  });
+
+  it('shows a single message dark in the light theme', async () => {
+    fakeCore({ messages: [message('m1', { hasHtml: true })] });
+    const user = await start();
+    await user.click(row(/Subject m1/));
+    const frame = await screen.findByTitle('Message text');
+    expect(frame.getAttribute('src')).not.toContain('dark');
+    const bar = within(screen.getByRole('toolbar', { name: 'Message actions' }));
+    await user.click(bar.getByRole('button', { name: 'Show this message dark' }));
+    expect(screen.getByTitle('Message text').getAttribute('src')).toContain('dark=1');
   });
 
   it('says so when there are only images, and while it downloads', async () => {

@@ -2,6 +2,7 @@ import { Download } from 'lucide-react';
 import { useNavigation } from '@/app/router/navigation';
 import { TextButton } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
+import { Glyph } from '@/components/ui/Glyph';
 import { IconButton } from '@/components/ui/IconButton';
 import { attempt } from '@/lib/api/attempt';
 import { call } from '@/lib/tauri/bridge';
@@ -27,15 +28,19 @@ export function UpdateNotice({ rail }: { rail: boolean }) {
   return (
     <section
       aria-label="Update"
-      className="mb-2.5 flex shrink-0 flex-col gap-2 rounded-control bg-accent-soft p-3"
+      className="mb-2.5 flex shrink-0 flex-col gap-2 rounded-box bg-accent-soft p-3"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <p className="font-medium">VELORA {version}</p>
         <TextButton onClick={() => void attempt(call('link_open', { url: newsOf(version) }))}>
-          What is new
+          <span className="inline-flex items-center gap-1">
+            What is new
+            <Glyph name="external" size={13} />
+          </span>
         </TextButton>
       </div>
-      <Button variant="primary" disabled={running} onClick={() => void install()}>
+      <Button variant="primary" className="shine" disabled={running} onClick={() => void install()}>
+        <Glyph name="download" busy={running} />
         {running ? 'Downloading…' : 'Update and restart'}
       </Button>
       {error && (

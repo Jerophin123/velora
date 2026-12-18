@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
-import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { useCompose } from '@/features/compose/composeStore';
+import { usePresence } from '@/hooks/usePresence';
 import { useToasts } from '@/stores/toasts';
 
 export function Toaster() {
@@ -11,6 +11,7 @@ export function Toaster() {
   // So are the buttons that answer a message.
   const open = useCompose((state) => state.place !== null);
   const place = useRef<HTMLDivElement>(null);
+  const { shown, leaving } = usePresence(toast, 160);
 
   useEffect(() => {
     if (!toast) return;
@@ -32,35 +33,30 @@ export function Toaster() {
         writing ? 'bottom-32' : open ? 'bottom-20' : 'bottom-6',
       )}
     >
-      <AnimatePresence mode="wait">
-        {toast && (
-          <motion.div
-            key={toast.id}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            className={clsx(
-              'pointer-events-auto flex min-h-10 max-w-[min(480px,90vw)] items-center gap-4 rounded-control bg-ink px-4 py-2 text-sheet shadow-float',
-              toast.tone === 'danger' && 'border-l-4 border-danger',
-            )}
-          >
-            {toast.message}
-            {toast.action && (
-              <button
-                type="button"
-                className="shrink-0 font-semibold underline underline-offset-3"
-                onClick={() => {
-                  toast.action?.run();
-                  dismiss();
-                }}
-              >
-                {toast.action.label}
-              </button>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {shown && (
+        <div
+          key={shown.id}
+          data-leaving={leaving || undefined}
+          className={clsx(
+            'toast-in pointer-events-auto flex min-h-10 max-w-[min(480px,90vw)] items-center gap-4 glass-ink rounded-control bg-ink px-4 py-2 text-sheet shadow-float',
+            shown.tone === 'danger' && 'border-l-4 border-danger',
+          )}
+        >
+          {shown.message}
+          {shown.action && (
+            <button
+              type="button"
+              className="shrink-0 font-semibold underline underline-offset-3"
+              onClick={() => {
+                shown.action?.run();
+                dismiss();
+              }}
+            >
+              {shown.action.label}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

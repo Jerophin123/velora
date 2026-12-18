@@ -62,7 +62,7 @@ export function FocusMenu({ focus }: { focus: FocusMode }) {
 /** Takes the place of the other parts of the sidebar while Focus Mode is on. */
 export function FocusCard({ focus }: { focus: FocusMode }) {
   return (
-    <div className="mb-3 rounded-control bg-accent-soft p-3">
+    <div className="mb-3 rounded-box bg-accent-soft p-3">
       <p className="flex items-center gap-2 font-medium">
         <Focus size={15} strokeWidth={1.75} className="text-accent" aria-hidden />
         Focus until {shortTime(focus.until, new Date())}

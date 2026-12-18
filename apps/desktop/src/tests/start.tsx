@@ -34,3 +34,13 @@ export async function start() {
 
 export const openedSubject = async () =>
   (await screen.findByRole('article')).getAttribute('aria-label');
+
+/** Picks a choice of a field, through its menu. */
+export async function choose(
+  user: { click: (element: Element) => Promise<void> },
+  field: HTMLElement,
+  name: string,
+) {
+  await user.click(field);
+  await user.click(await screen.findByRole('menuitemcheckbox', { name }));
+}

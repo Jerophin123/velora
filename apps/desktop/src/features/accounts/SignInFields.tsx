@@ -1,4 +1,3 @@
-import { ExternalLink } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { TextButton } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
@@ -7,6 +6,7 @@ import { attempt, messageOf } from '@/lib/api/attempt';
 import { call } from '@/lib/tauri/bridge';
 import type { Provider } from '@/types/generated/Provider';
 import type { SignInProof } from '@/types/generated/SignInProof';
+import { ProviderMark } from './ProviderLogo';
 import { providerName } from './providers';
 
 interface PasswordFieldProps {
@@ -79,7 +79,7 @@ export function BrowserSignInButton({ provider, email, disabled, onSignedIn }: B
   return (
     <div>
       {waiting ? (
-        <div role="status" className="flex items-center gap-3 rounded-control bg-hover p-3">
+        <div role="status" className="flex items-center gap-3 rounded-box bg-hover p-3">
           <p className="flex-1 text-pretty">
             Finish signing in to {providerName(provider)} in your web browser.
           </p>
@@ -93,10 +93,16 @@ export function BrowserSignInButton({ provider, email, disabled, onSignedIn }: B
           </Button>
         </div>
       ) : (
-        <Button variant="primary" disabled={disabled} onClick={() => void start()}>
-          <ExternalLink size={16} strokeWidth={1.75} aria-hidden />
+        // Styled as the providers ask: their mark on a light button, in both themes.
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => void start()}
+          className="on-light inline-flex h-10 items-center gap-3 rounded-control border border-[#747775] bg-white px-4 font-medium text-[#1f1f1f] transition duration-150 hover:bg-[#f2f2f2] disabled:pointer-events-none disabled:opacity-45"
+        >
+          <ProviderMark provider={provider} size={18} />
           Sign in with {providerName(provider)}
-        </Button>
+        </button>
       )}
       {problem && (
         <p role="alert" className="mt-2 text-danger">

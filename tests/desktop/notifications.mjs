@@ -119,8 +119,9 @@ try {
     outgoingPassword: null,
     displayName: "Ann",
   });
+  const { appVersion } = await call("system_status");
   await call("settings_update", {
-    patch: { setupStep: "done", undoSendSeconds: 0 },
+    patch: { setupStep: "done", undoSendSeconds: 0, seenVersion: appVersion },
   });
   await until("no mail", async () => (await inbox()).length > 0);
   await page.reload();
@@ -224,6 +225,28 @@ try {
     // Windows shows them one after the other.
     assert.equal(press("Notice eight", "Dismiss"), "pressed");
     assert.equal(press("Notice nine", "Dismiss"), "pressed");
+  });
+
+  await step("it also shows while VELORA waits in the tray", async () => {
+    // Closed with keep running on, the window hides and its webview gives back memory.
+    await call("settings_update", { patch: { keepRunning: true } });
+    const shown = powershell(`
+      Add-Type -Name C -Namespace N -MemberDefinition '
+        [DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr w, uint m, System.IntPtr a, System.IntPtr b);
+        [DllImport("user32.dll")] public static extern bool IsWindowVisible(System.IntPtr w);'
+      $window = (Get-Process -Id ${app.pid}).MainWindowHandle
+      [void][N.C]::PostMessage($window, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+      Start-Sleep -Seconds 3
+      [N.C]::IsWindowVisible($window)`);
+    assert.equal(shown, "False", "the window did not go to the tray");
+    await deliver("Notice ten", { front: true });
+    // A click brings the window back from the tray, with the message.
+    assert.equal(onToast("Notice ten", "Press $toast"), "pressed");
+    await page
+      .getByRole("article")
+      .getByRole("heading", { name: "Notice ten" })
+      .waitFor();
+    await call("settings_update", { patch: { keepRunning: false } });
   });
 
   await step("the example in the settings shows", async () => {

@@ -3,6 +3,9 @@
 @import '@fontsource-variable/jetbrains-mono';
 @import './tokens.css';
 @import './motion.css';
+@import './glyphs.css';
+@import './setup.css';
+@import './material.css';
 @import './chat.css';
 
 @layer base {
@@ -51,6 +54,17 @@
     scrollbar-width: thin;
     scrollbar-color: var(--line-strong) transparent;
   }
+}
+
+/* The sidebar and the main panel scroll without a bar, by wheel, touchpad and keyboard. */
+:is(nav[aria-label='Main'], [data-tour='content']),
+:is(nav[aria-label='Main'], [data-tour='content']) * {
+  scrollbar-width: none;
+}
+
+:is(nav[aria-label='Main'], [data-tour='content']) ::-webkit-scrollbar,
+:is(nav[aria-label='Main'], [data-tour='content'])::-webkit-scrollbar {
+  display: none;
 }
 
 :root[data-reduce-motion] * {

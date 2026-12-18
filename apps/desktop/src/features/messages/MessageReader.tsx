@@ -11,7 +11,9 @@ import {
   MailOpen,
   OctagonAlert,
   Minimize2,
+  Moon,
   Star,
+  Sun,
   Trash2,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -91,8 +93,7 @@ function Opened(props: MessageReaderProps & { message: MessageDetail; showRemote
   const fetching = useBody(message);
   const [remoteOnce, setRemoteOnce] = useState(false);
   const [plain, setPlain] = useState(false);
-  const darkTheme = useDark();
-  const [original, setOriginal] = useState(false);
+  const [dark, setDark] = useLook(message.id);
   const [showHeaders, setShowHeaders] = useState(false);
   const [replying, setReplying] = useState(false);
   const { assistant: mode } = useSettings();
@@ -103,13 +104,16 @@ function Opened(props: MessageReaderProps & { message: MessageDetail; showRemote
   const remoteBlocked = message.hasRemoteContent && !props.showRemote && !remoteOnce && !plain;
 
   return (
-    <article aria-label={message.subject || 'No subject'} className="flex min-w-0 flex-1 flex-col">
+    <article
+      aria-label={message.subject || 'No subject'}
+      className="reader-enter flex min-w-0 flex-1 flex-col"
+    >
       <Toolbar
         {...props}
         plain={plain}
         onPlain={setPlain}
-        original={darkTheme && message.hasHtml && !plain ? original : null}
-        onOriginal={setOriginal}
+        dark={dark}
+        onDark={setDark}
         onShowHeaders={() => setShowHeaders(true)}
         assistant={
           mode !== 'off' && !message.crypto?.encrypted ? <AssistantMenu {...asking} /> : null
@@ -129,7 +133,7 @@ function Opened(props: MessageReaderProps & { message: MessageDetail; showRemote
           message={message}
           images={props.showRemote || remoteOnce}
           plain={plain}
-          dark={darkTheme && !original}
+          dark={dark}
           remoteBlocked={remoteBlocked}
           onShowRemote={() => setRemoteOnce(true)}
           fetching={fetching}
@@ -139,6 +143,21 @@ function Opened(props: MessageReaderProps & { message: MessageDetail; showRemote
       {showHeaders && <HeadersDialog id={message.id} onClose={() => setShowHeaders(false)} />}
     </article>
   );
+}
+
+/** Light or dark for single messages, as long as VELORA runs. Others follow the theme. */
+const looks = new Map<MessageDetail['id'], boolean>();
+
+function useLook(id: MessageDetail['id']): [boolean, (dark: boolean) => void] {
+  const theme = useDark();
+  const [, setChanges] = useState(0);
+  const dark = looks.get(id) ?? theme;
+  const change = (next: boolean) => {
+    if (next === theme) looks.delete(id);
+    else looks.set(id, next);
+    setChanges((count) => count + 1);
+  };
+  return [dark, change];
 }
 
 export interface Fetching {
@@ -174,9 +193,9 @@ interface ToolbarProps extends MessageReaderProps {
   message: MessageDetail;
   plain: boolean;
   onPlain: (plain: boolean) => void;
-  /** Whether a darkened message has its own colours. `null` if it is not darkened. */
-  original: boolean | null;
-  onOriginal: (original: boolean) => void;
+  /** Whether this message is shown dark, whatever the rest of VELORA is. */
+  dark: boolean;
+  onDark: (dark: boolean) => void;
   onShowHeaders: () => void;
   assistant: ReactNode;
 }
@@ -271,14 +290,6 @@ function Toolbar({
                   Show as plain text
                 </MenuItem>
               )}
-              {props.original !== null && (
-                <MenuItem
-                  checked={props.original}
-                  onSelect={then(() => props.onOriginal(!props.original))}
-                >
-                  Show original colours
-                </MenuItem>
-              )}
               <MenuLine />
               <MenuItem onSelect={then(props.onShowHeaders)}>Show headers</MenuItem>
               <MenuItem onSelect={then(() => void save(call('message_save', { id: message.id })))}>
@@ -290,6 +301,13 @@ function Toolbar({
       </MenuButton>
 
       <span className="ml-auto flex items-center gap-0.5">
+        <IconButton
+          key={props.dark ? 'dark' : 'light'}
+          icon={props.dark ? Sun : Moon}
+          label={props.dark ? 'Show this message light' : 'Show this message dark'}
+          className="look-swap"
+          onClick={() => props.onDark(!props.dark)}
+        />
         <IconButton
           icon={reading ? Minimize2 : Expand}
           label={reading ? 'Show everything again' : 'Read without distractions'}

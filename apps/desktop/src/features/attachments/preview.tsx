@@ -23,7 +23,7 @@ export function PreviewDialog(props: { id: string; name: string; onClose: () => 
   const { data, error } = useQuery(attachmentPreviewQuery(props.id));
   return (
     <Dialog title={props.name} wide onClose={props.onClose}>
-      <div className="grid max-h-[60vh] min-h-32 place-items-center overflow-auto rounded-control bg-hover">
+      <div className="grid max-h-[60vh] min-h-32 place-items-center overflow-auto rounded-box bg-hover">
         {error && <p role="alert">{error.message}</p>}
         {data?.type === 'picture' && (
           <img src={data.url} alt={props.name} className="max-h-[60vh] max-w-full object-contain" />

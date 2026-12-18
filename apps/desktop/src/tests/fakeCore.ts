@@ -65,6 +65,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   assistantModel: '',
   assistantConsent: '',
   assistantChatConsent: '',
+  seenVersion: '',
+  tourPending: false,
 };
 
 export const READY: SystemStatus = {

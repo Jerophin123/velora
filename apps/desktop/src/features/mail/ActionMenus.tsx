@@ -154,7 +154,7 @@ export function MailboxChoices({ messages, actions, close }: ChoicesProps) {
             const first = choices[0];
             if (event.key === 'Enter' && first) choose(first);
           }}
-          className="mb-1 h-8 w-full rounded-[6px] bg-hover px-2.5 placeholder:text-ink-faint focus:outline-none"
+          className="mb-1 h-8 w-full rounded-full bg-hover px-2.5 placeholder:text-ink-faint focus:outline-none"
         />
       )}
       {choices.map((box) => (

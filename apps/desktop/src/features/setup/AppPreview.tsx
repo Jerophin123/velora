@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { PLACES } from '@/app/router/places';
 import { Logo } from '@/components/layout/Logo';
 import { MessageRow } from '@/features/inbox/MessageRows';
@@ -45,13 +45,15 @@ const TEXT =
 interface AppPreviewProps {
   className?: string;
   height?: number;
+  /** Its rows come in one after another, like new mail. */
+  arriving?: boolean;
 }
 
 /**
  * The look of the application, drawn with its real message rows and the settings chosen so far.
  * The messages are examples, and the caption says so.
  */
-export function AppPreview({ className = '', height = 400 }: AppPreviewProps) {
+export function AppPreview({ className = '', height = 400, arriving = false }: AppPreviewProps) {
   const { density } = useSettings();
   const [layout] = useLayout();
   const [now] = useState(() => new Date());
@@ -87,7 +89,7 @@ export function AppPreview({ className = '', height = 400 }: AppPreviewProps) {
           {PLACES.filter(({ group }) => group === 'main' || group === 'mail').map((place) => (
             <span
               key={place.id}
-              className={`flex h-7 items-center gap-2 rounded-[6px] px-1.5 text-small ${place.id === 'inbox' ? 'bg-selected font-medium' : 'text-ink-soft'}`}
+              className={`flex h-7 items-center gap-2 rounded-full px-1.5 text-small ${place.id === 'inbox' ? 'bg-selected font-medium' : 'text-ink-soft'}`}
             >
               <place.icon size={14} strokeWidth={1.75} className="shrink-0" />
               <span className="truncate">{place.title}</span>
@@ -100,7 +102,16 @@ export function AppPreview({ className = '', height = 400 }: AppPreviewProps) {
           <div className={`p-2 ${layout === 'right' ? 'w-[52%] border-r border-line' : 'w-full'}`}>
             <p className="px-2 pt-1 pb-2 text-read font-semibold">All inboxes</p>
             {shown.map((message, index) => (
-              <div key={message.id} style={{ height: density === 'compact' ? 52 : 80 }}>
+              <div
+                key={message.id}
+                className={arriving ? 'preview-row' : undefined}
+                style={
+                  {
+                    height: density === 'compact' ? 52 : 80,
+                    '--i': index,
+                  } as CSSProperties
+                }
+              >
                 <MessageRow
                   id={message.id}
                   message={message}

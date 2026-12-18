@@ -181,7 +181,7 @@ function History({ rules }: { rules: Rule[] }) {
                 type="button"
                 disabled={!messageId}
                 onClick={() => messageId && void showId(messageId)}
-                className="min-w-0 flex-1 rounded-control text-left"
+                className="min-w-0 flex-1 rounded-box text-left"
               >
                 <span className="block truncate text-base">
                   {run.subject || 'No subject'}

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Glyph } from '@/components/ui/Glyph';
 import { useState } from 'react';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { TextButton } from '@/components/ui/Banner';
@@ -15,6 +15,7 @@ import type { Identity } from '@/types/generated/Identity';
 import { ConnectAccount } from './ConnectAccount';
 import { EditAccountDialog } from './EditAccountDialog';
 import { IdentityForm } from './IdentityForm';
+import { ProviderTile } from './ProviderLogo';
 import { isEncrypted, PROTOCOLS } from './providers';
 import { StatusLine } from './StatusLine';
 
@@ -49,7 +50,7 @@ export function AccountsSection() {
         ))}
       </ul>
       <Button variant="primary" onClick={() => setAdding(true)}>
-        <Plus size={16} aria-hidden />
+        <Glyph name="plus" />
         Add account
       </Button>
       {(adding || added) && (
@@ -107,12 +108,20 @@ function AccountCard({ info, isDefault }: { info: AccountInfo; isDefault: boolea
   const close = () => setAsking(null);
 
   return (
-    <li className="rounded-panel border border-line-strong p-4" aria-label={account.name}>
-      <div className="flex flex-wrap items-start gap-3">
+    <li
+      className="rounded-panel border border-line-strong p-4 shadow-panel"
+      aria-label={account.name}
+    >
+      <div className="flex flex-wrap items-start gap-3.5">
+        <ProviderTile provider={account.provider} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-semibold">
-            {account.name}
-            {isDefault && <span className="ml-2 text-small font-normal text-accent">Default</span>}
+          <h3 className="flex min-w-0 items-center gap-2 font-semibold">
+            <span className="truncate">{account.name}</span>
+            {isDefault && (
+              <span className="shrink-0 rounded-full bg-accent-soft px-2 text-micro leading-5 font-medium text-accent">
+                Default
+              </span>
+            )}
           </h3>
           <p className="truncate text-small text-ink-faint">
             {account.name !== account.email && `${account.email} · `}
@@ -125,15 +134,18 @@ function AccountCard({ info, isDefault }: { info: AccountInfo; isDefault: boolea
         </div>
         {status.state === 'needsAuth' && (
           <Button variant="primary" onClick={() => setAsking('signIn')}>
+            <Glyph name="key" />
             Sign in
           </Button>
         )}
       </div>
 
-      <h4 className="mt-4 mb-1 text-small text-ink-faint">Identities</h4>
-      <ul>
+      <h4 className="mt-4 mb-1 text-micro font-medium tracking-[0.08em] text-ink-faint uppercase">
+        Identities
+      </h4>
+      <ul className="divide-y divide-line rounded-box border border-line px-3">
         {identities.map((identity) => (
-          <li key={identity.id} className="flex items-center gap-3 py-1">
+          <li key={identity.id} className="flex items-center gap-3 py-1.5">
             <span className="min-w-0 flex-1 truncate">
               {identity.name ? `${identity.name} <${identity.email}>` : identity.email}
               {identity.isDefault && identities.length > 1 && (
@@ -164,12 +176,19 @@ function AccountCard({ info, isDefault }: { info: AccountInfo; isDefault: boolea
           {test.text}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button onClick={() => setAsking('edit')}>Edit</Button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button onClick={() => setAsking('edit')}>
+          <Glyph name="pencil" />
+          Edit
+        </Button>
         <Button disabled={test === 'running'} onClick={() => void check()}>
+          <Glyph name="pulse" busy={test === 'running'} />
           {test === 'running' ? 'Testing…' : 'Test connection'}
         </Button>
-        <Button onClick={() => setAsking(newIdentity)}>Add identity</Button>
+        <Button onClick={() => setAsking(newIdentity)}>
+          <Glyph name="userPlus" />
+          Add identity
+        </Button>
         {!isDefault && (
           <Button
             onClick={() =>
@@ -178,10 +197,12 @@ function AccountCard({ info, isDefault }: { info: AccountInfo; isDefault: boolea
               )
             }
           >
+            <Glyph name="star" />
             Make default
           </Button>
         )}
-        <Button variant="danger" onClick={() => setAsking('remove')}>
+        <Button variant="danger" className="ml-auto" onClick={() => setAsking('remove')}>
+          <Glyph name="trash" />
           Remove…
         </Button>
       </div>

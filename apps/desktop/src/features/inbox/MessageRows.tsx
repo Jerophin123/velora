@@ -269,7 +269,7 @@ function QuickActions({ message, actions, role, onSnooze }: QuickActionsProps) {
         event.stopPropagation();
         run(event.currentTarget.getBoundingClientRect());
       }}
-      className="grid size-7 place-items-center rounded-[6px] text-ink-soft hover:bg-hover hover:text-ink"
+      className="grid size-7 place-items-center rounded-full text-ink-soft hover:bg-hover hover:text-ink"
     >
       <Icon size={15} strokeWidth={1.75} />
     </button>
@@ -327,7 +327,7 @@ export function MessageRow({
         props.onMenu({ message, at: new DOMRect(event.clientX, event.clientY, 0, 0) });
       }}
       className={clsx(
-        'group relative h-full rounded-control pr-2.5 pl-7 transition-colors duration-100 hover:bg-hover aria-selected:bg-selected',
+        'group relative h-full rounded-box pr-2.5 pl-7 transition-colors duration-100 hover:bg-hover aria-selected:bg-selected',
         compact ? 'py-1.5' : 'py-2',
       )}
     >

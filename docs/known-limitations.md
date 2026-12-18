@@ -25,7 +25,7 @@
 | Updates     | Version 0.1.0 cannot update itself. Updating was tried on Windows (x64) and macOS (Apple silicon), not on ARM64 Windows, Intel Macs or with the AppImage. There is no server for RPM packages |
 | Integration | VELORA does not register itself for `mailto:` links from other programs                            |
 | Integration | On macOS, saved attachments do not get the quarantine mark. On Windows they get the equivalent     |
-| Notifications | Reply and buttons exist only on Windows. Elsewhere notifications are shown without them, and without a sound of their own |
+| Notifications | Replying inside a notification works only on Windows. On macOS and Linux a notification has the mail sound, the buttons and opens the message on a click, as far as the system's notification service reports clicks; this was not yet tried on a real Mac or Linux desktop |
 | Providers   | No push through Google Pub/Sub or Microsoft Graph; see [why](architecture/data-flow.md#push-from-gmail-and-microsoft) |
 | Other       | No calendar, no CardDAV or other contact sync, no server-side (Sieve) rules                        |
 
@@ -37,7 +37,7 @@
 - Nothing is announced after the window was closed, unless VELORA may stay in the tray. *Do not disturb* of
   Windows hides notifications, and VELORA cannot see that it is on.
 - In the dark theme the colours of messages are computed, not designed. Logos made for a white page can be hard
-  to see; *Show original colours* helps. The dark design that a sender provides is not used.
+  to see; the sun button above the message shows it light again. The dark design that a sender provides is not used.
 - Spam is recognised by a few simple signs and by what your server reports, not by a learning filter. Some
   will be missed. It is only grouped, never moved by itself.
 - The charts of the Command Centre count what is stored on this computer, so they miss mail from before the

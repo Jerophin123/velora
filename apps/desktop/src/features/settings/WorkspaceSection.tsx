@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Glyph } from '@/components/ui/Glyph';
 import { useState } from 'react';
 import { PLACES } from '@/app/router/places';
 import { TextButton } from '@/components/ui/Banner';
@@ -68,7 +69,12 @@ export function WorkspaceSection() {
           )}
         </Row>
         <Row label="Command Centre" hint="Choose its parts and their order.">
-          {() => <Button onClick={() => setArranging(true)}>Arrange…</Button>}
+          {() => (
+            <Button onClick={() => setArranging(true)}>
+              <Glyph name="grid" />
+              Arrange…
+            </Button>
+          )}
         </Row>
       </Section>
 

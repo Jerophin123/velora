@@ -113,18 +113,29 @@ function Freshness() {
   return <> · Mail last checked {shortTime(new Date(Math.min(...times)), now)}</>;
 }
 
+/** Long enough to be seen as a turn, also when every account answers at once. */
+const CHECK_MS = 900;
+
 function QuickActions() {
   const client = useQueryClient();
   const start = useCompose((state) => state.start);
+  const { data: accounts = [] } = useQuery(accountsQuery);
+  const [checking, setChecking] = useState(false);
+  // Also turns while an account fetches mail by itself.
+  const busy =
+    checking ||
+    accounts.some(({ status }) => status.state === 'syncing' || status.state === 'connecting');
   const sync = async () => {
+    setChecking(true);
+    const shown = new Promise((done) => window.setTimeout(done, CHECK_MS));
     await attempt(call('sync_now', { account: null }));
-    await refresh(client, 'accounts');
+    await Promise.all([refresh(client, 'accounts'), shown]);
+    setChecking(false);
   };
   const actions = [
     { icon: PenLine, label: 'Write', run: () => void start('new') },
     { icon: Sparkles, label: 'Generate', run: () => useGenerate.getState().setOpen(true) },
     { icon: MessagesSquare, label: 'Ask VELORA', run: () => useChat.getState().setOpen(true) },
-    { icon: RefreshCw, label: 'Check for mail', run: () => void sync() },
   ];
   return (
     <div role="group" aria-label="Quick actions" className="flex flex-wrap gap-2">
@@ -134,6 +145,15 @@ function QuickActions() {
           {label}
         </Button>
       ))}
+      <Button aria-busy={busy} onClick={() => !checking && void sync()}>
+        <RefreshCw
+          size={15}
+          strokeWidth={1.75}
+          aria-hidden
+          className={busy ? 'checking-mail' : undefined}
+        />
+        Check for mail
+      </Button>
     </div>
   );
 }
@@ -235,7 +255,7 @@ function Line({ title, detail, aside, alarming, onClick }: LineProps) {
       <button
         type="button"
         onClick={onClick}
-        className="-mx-2 flex w-[calc(100%+16px)] items-baseline gap-2 rounded-control py-1.5 pr-2 pl-6 text-left transition duration-100 hover:bg-hover"
+        className="-mx-2 flex w-[calc(100%+16px)] items-baseline gap-2 rounded-box py-1.5 pr-2 pl-6 text-left transition duration-100 hover:bg-hover"
       >
         <span className="shrink-0 truncate font-medium">{title}</span>
         <span className="truncate text-ink-faint">{detail}</span>

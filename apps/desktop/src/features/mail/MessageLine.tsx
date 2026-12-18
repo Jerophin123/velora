@@ -32,7 +32,7 @@ export function MessageLine({ message, actions, onOpen, when, note, children }: 
           const box = event.currentTarget.getBoundingClientRect();
           setMenu(event.detail === 0 ? box : new DOMRect(event.clientX, event.clientY, 0, 0));
         }}
-        className="-mx-2 grid min-w-0 flex-1 grid-cols-[8px_minmax(0,1fr)_auto] items-baseline gap-x-2 rounded-control px-2 py-1.5 text-left transition duration-100 hover:bg-hover"
+        className="-mx-2 grid min-w-0 flex-1 grid-cols-[8px_minmax(0,1fr)_auto] items-baseline gap-x-2 rounded-box px-2 py-1.5 text-left transition duration-100 hover:bg-hover"
       >
         <span
           role={message.read ? undefined : 'img'}

@@ -250,18 +250,6 @@
   }
 }
 
-/* A step of the setup settles into place. */
-.setup-step {
-  animation: setup-step 320ms cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-@keyframes setup-step {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-
 /* A single wash across the paper when the panel opens. */
 .chat-panel::before {
   content: '';
@@ -346,4 +334,312 @@ button:enabled:active .send-wings {
 }
 button:enabled:active .send-trail {
   opacity: 0;
+}
+
+/*
+ * Inside the application: short, soft arrivals. Everything here runs once and settles; nothing loops.
+ */
+
+/* A screen settles in when it is opened from the sidebar. */
+.screen-enter {
+  animation: screen-enter 300ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* An opened message rises into the reading pane. */
+.reader-enter {
+  animation: reader-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes reader-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Dialogs grow out of the middle, over a backdrop that fades in. */
+.dialog-in[open] {
+  animation: dialog-in 260ms cubic-bezier(0.2, 1.1, 0.3, 1);
+}
+
+.dialog-in[open]::backdrop {
+  animation: backdrop-in 220ms ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Tooltips fade in where they appear. */
+.tip-in:popover-open,
+.tip-in[open] {
+  animation: tip-in 140ms ease-out;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* Sidebar: the icon lifts under the pointer and pops when its place is chosen. */
+.nav-icon {
+  transition: transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+:hover > .nav-icon {
+  transform: translateY(-1px) scale(1.08);
+}
+
+[aria-current] > .nav-icon {
+  animation: nav-pop 380ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes nav-pop {
+  40% {
+    transform: scale(1.22);
+  }
+}
+
+/* A count that changes bumps once. The element is keyed by its number. */
+.count-pop {
+  animation: count-pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes count-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* Buttons give a little under the finger. */
+.press {
+  transition-property: color, background-color, border-color, box-shadow, filter, transform;
+}
+
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* A light sweep crosses the main action under the pointer. */
+.shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, #ffffff40 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.shine:hover::after {
+  transform: translateX(120%);
+  transition: transform 700ms ease-out;
+}
+
+/*
+ * Depth for buttons. The main action is lit from above: a soft gradient, a bright top edge and a
+ * shadow in its own colour that grows under the pointer. Others have a hint of surface.
+ */
+.btn-primary,
+.lift-primary > .progress-shape {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, #fff 14%, transparent),
+    transparent 60%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent),
+    0 1px 2px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 6px 16px -6px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.btn-primary:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 32%, transparent),
+    0 2px 4px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 10px 24px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.btn-secondary {
+  background-color: color-mix(in srgb, var(--raised) 70%, transparent);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent);
+}
+
+/* Switching a message between light and dark turns the sun into the moon and back. */
+.look-swap svg {
+  animation: look-swap 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+
+@keyframes look-swap {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+}
+
+/*
+ * The tour: everything dims but one control, under a ring that breathes. The light and the card
+ * glide from one stop to the next.
+ */
+.tour-light {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 0 9999px color-mix(in srgb, #070a10 58%, transparent);
+  pointer-events: none;
+  transition:
+    top 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    left 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: tour-dim 320ms ease-out backwards;
+}
+
+.tour-light::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: tour-ring 1.8s ease-out 400ms infinite;
+}
+
+/* Nothing to light: a speck in the middle carries the dimming, without a ring. */
+.tour[data-centred] .tour-light {
+  width: 2px;
+  height: 2px;
+  box-shadow: 0 0 0 9999px color-mix(in srgb, #070a10 58%, transparent);
+}
+
+.tour[data-centred] .tour-light::after {
+  display: none;
+}
+
+.tour-card {
+  transition:
+    top 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    left 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: tour-card-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+
+.tour-step {
+  animation: tour-step-in 320ms ease-out backwards;
+}
+
+@keyframes tour-dim {
+  from {
+    box-shadow:
+      0 0 0 2px transparent,
+      0 0 0 9999px transparent;
+  }
+}
+
+@keyframes tour-ring {
+  to {
+    box-shadow: 0 0 0 12px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+@keyframes tour-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes tour-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+
+/* Checking for mail: the arrows turn for as long as it lasts, and settle at the end of a turn. */
+.checking-mail {
+  animation: checking-mail 900ms linear infinite;
+}
+
+@keyframes checking-mail {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * Toasts and the message window arrive and leave with CSS. `data-leaving` is set by usePresence,
+ * which keeps them on screen for exactly as long as these take.
+ */
+.toast-in {
+  animation: toast-in 160ms ease-out backwards;
+}
+
+.toast-in[data-leaving] {
+  animation: toast-out 160ms ease-out forwards;
+}
+
+.compose-in {
+  animation: compose-in 180ms ease-out backwards;
+}
+
+.compose-in[data-leaving] {
+  pointer-events: none;
+  animation: compose-out 180ms ease-out forwards;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes compose-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes compose-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }

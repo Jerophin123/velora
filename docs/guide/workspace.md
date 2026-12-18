@@ -31,6 +31,9 @@ notification shows the sender, the subject and the first words, plays the mail s
 A reply is not sent but opened as a draft if it is empty, could not be prepared, or would go to another
 address than the sender shown.
 
+On macOS and Linux a notification plays the system's sound for new mail, has the same buttons and opens the
+message on a click. Only the field to reply in is missing there.
+
 To change the sound itself, use the *New Mail Notification* event in the sound settings of Windows.
 Quiet hours, accounts to leave out and the sound can be set in VELORA. The first words of a message can
 appear on the lock screen; Windows decides that under its own notification settings.
@@ -49,7 +52,8 @@ Messages keep their own layout, fonts and colours. Scripts, forms and web fonts 
 other servers load only when you ask for them.
 
 In the dark theme VELORA darkens messages too, and leaves photos and messages that are dark already as they
-are. **More → Show original colours** shows one message as its sender made it.
+are. The sun and moon button above a message shows that one message light or dark, whatever the theme, until
+VELORA closes.
 
 Older messages are downloaded when you open them. Until then you see *Downloading this message*.
 

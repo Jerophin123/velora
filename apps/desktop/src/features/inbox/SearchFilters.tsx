@@ -57,7 +57,7 @@ export function SearchFilters() {
         event.preventDefault();
         setSearching(false);
       }}
-      className="mt-3 flex max-h-[45vh] flex-col gap-3 overflow-y-auto rounded-control bg-hover p-3"
+      className="mt-3 flex max-h-[45vh] flex-col gap-3 overflow-y-auto rounded-box bg-hover p-3"
     >
       <div className="flex justify-between items-center">
         <span className="font-medium">Search filters</span>

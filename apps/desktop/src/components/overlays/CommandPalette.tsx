@@ -89,7 +89,7 @@ export function CommandPalette(props: CommandPaletteProps) {
         onClose();
       }}
       onClick={(event) => event.target === event.currentTarget && onClose()}
-      className="mx-auto mt-[14vh] mb-auto w-[min(560px,calc(100vw-32px))] overflow-hidden rounded-panel bg-raised text-ink shadow-float backdrop:bg-[#0d0f0e66]"
+      className="dialog-in mx-auto mt-[14vh] mb-auto w-[min(560px,calc(100vw-32px))] overflow-hidden glass rounded-panel bg-raised text-ink shadow-float backdrop:bg-[#0b0e1366] backdrop:backdrop-blur-[3px]"
     >
       <input
         autoFocus

@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Glyph } from '@/components/ui/Glyph';
 import { useState } from 'react';
 import { TextButton } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
@@ -37,9 +38,13 @@ export function SecuritySection() {
           </p>
           <div className="flex gap-2">
             <Button variant="primary" onClick={() => setAsking('create')}>
+              <Glyph name="key" />
               Create a key
             </Button>
-            <Button onClick={() => setAsking('import')}>Import a key</Button>
+            <Button onClick={() => setAsking('import')}>
+              <Glyph name="download" />
+              Import a key
+            </Button>
           </div>
         </div>
         {keys.map((key) => (

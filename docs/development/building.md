@@ -38,3 +38,6 @@ Run `pnpm --filter @velora/desktop build` once before calling `cargo` directly: 
 
 Edit `apps/desktop-shell/icons/icon.svg`, run `pnpm tauri icon` on it, and keep only the files named in
 `tauri.conf.json`. Update `Logo.tsx` to match.
+
+The pictures in the Windows installers are drawn from the same mark: run `node scripts/installer-art.mjs`
+after changing it. It needs Microsoft Edge and writes `apps/desktop-shell/installer/*.bmp`.

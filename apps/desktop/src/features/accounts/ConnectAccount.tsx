@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { Glyph } from '@/components/ui/Glyph';
 import { Button } from '@/components/ui/Button';
 import { ProgressButton } from '@/components/ui/ProgressButton';
 import { Segmented } from '@/components/ui/Segmented';
@@ -108,9 +108,9 @@ function Problem({ children }: { children: ReactNode }) {
 
 function Buttons({ onBack, children }: { onBack: () => void; children?: ReactNode }) {
   return (
-    <div className="mt-1 flex items-center justify-between gap-2">
+    <div data-buttons className="mt-1 flex items-center justify-between gap-2">
       <Button variant="ghost" onClick={onBack} className="-ml-3">
-        <ArrowLeft size={16} aria-hidden />
+        <Glyph name="back" />
         Back
       </Button>
       {children}
@@ -170,7 +170,7 @@ function AddressStep({ provider, email, onEmail, onBack, onFound }: AddressStepP
       )}
       {problem && <Problem>{problem}</Problem>}
       <Buttons onBack={onBack}>
-        <ProgressButton type="submit" busy={busy} disabled={!email.includes('@')}>
+        <ProgressButton type="submit" icon="forward" busy={busy} disabled={!email.includes('@')}>
           Continue
         </ProgressButton>
       </Buttons>
@@ -274,7 +274,7 @@ function SignInStep({ suggestion, onBack, onVerified }: SignInStepProps) {
       )}
       <Buttons onBack={onBack}>
         {!browser && (
-          <ProgressButton type="submit" busy={checking} disabled={!password}>
+          <ProgressButton type="submit" icon="key" busy={checking} disabled={!password}>
             {isEncrypted(config) ? 'Connect' : 'Connect without encryption'}
           </ProgressButton>
         )}
@@ -318,6 +318,7 @@ function VerifiedStep({ config, result, onBack, onAdd }: VerifiedStepProps) {
             });
           }}
         >
+          <Glyph name="plus" busy={busy} />
           {busy ? 'Adding…' : 'Add this account'}
         </Button>
       </Buttons>

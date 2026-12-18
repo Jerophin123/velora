@@ -6,5 +6,7 @@
 mod oauth;
 mod vault;
 
-pub use oauth::{OAuthClient, OAuthClients, OAuthError, OAuthFlow, TokenSet, refresh};
+pub use oauth::{
+    OAuthClient, OAuthClients, OAuthError, OAuthFlow, RedirectHost, TokenSet, refresh,
+};
 pub use vault::{CredentialStore, CredentialStoreError, MemoryStore, Vault};

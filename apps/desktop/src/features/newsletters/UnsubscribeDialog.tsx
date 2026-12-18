@@ -30,7 +30,7 @@ export function UnsubscribeDialog({ sender, onClose }: { sender: Address; onClos
           const mail = url.startsWith('mailto:');
           const target = mail ? url.slice(7).split('?')[0] : hostOf(url);
           return (
-            <li key={url} className="flex items-center gap-3 rounded-control bg-hover p-3">
+            <li key={url} className="flex items-center gap-3 rounded-box bg-hover p-3">
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">
                   {mail ? 'Write to ' : 'Website '}

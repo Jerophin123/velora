@@ -15,7 +15,7 @@ use crate::state::AppState;
 pub const SCHEME: &str = "velora-mail";
 
 const NOT_SHOWN: &str = "<!doctype html><meta charset=\"utf-8\">\
-<style>body{margin:48px 28px;font:15px/1.55 system-ui,sans-serif;color:#59615c;text-align:center}</style>\
+<style>body{margin:48px 28px;font:15px/1.55 system-ui,sans-serif;color:#566074;text-align:center}</style>\
 <p>This message could not be shown. Open it again, or choose \u{201c}Show as plain text\u{201d}.</p>";
 
 /// Whether an address belongs to the message frame. Windows maps custom schemes to a host.

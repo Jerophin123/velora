@@ -6746,7 +6746,7 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "velora-app-core"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "tempfile",
  "thiserror 2.0.21",
@@ -6762,7 +6762,7 @@ dependencies = [
 
 [[package]]
 name = "velora-application-services"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -6792,7 +6792,7 @@ dependencies = [
 
 [[package]]
 name = "velora-assistant"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "reqwest",
  "serde_json",
@@ -6805,7 +6805,7 @@ dependencies = [
 
 [[package]]
 name = "velora-auth"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "base64 0.23.1",
  "rand 0.10.5",
@@ -6824,7 +6824,7 @@ dependencies = [
 
 [[package]]
 name = "velora-desktop-shell"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "jiff",
  "rustls",
@@ -6850,11 +6850,13 @@ dependencies = [
  "velora-platform",
  "velora-protocol-core",
  "velora-settings",
+ "webview2-com",
+ "windows",
 ]
 
 [[package]]
 name = "velora-domain"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -6864,7 +6866,7 @@ dependencies = [
 
 [[package]]
 name = "velora-message-parser"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "ammonia",
  "cssparser",
@@ -6875,7 +6877,7 @@ dependencies = [
 
 [[package]]
 name = "velora-mime-engine"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "mail-builder",
  "uuid",
@@ -6885,7 +6887,7 @@ dependencies = [
 
 [[package]]
 name = "velora-observability"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "tempfile",
  "thiserror 2.0.21",
@@ -6896,7 +6898,7 @@ dependencies = [
 
 [[package]]
 name = "velora-platform"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "keyring",
  "velora-auth",
@@ -6906,7 +6908,7 @@ dependencies = [
 
 [[package]]
 name = "velora-protocol-core"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "async-trait",
  "reqwest",
@@ -6921,7 +6923,7 @@ dependencies = [
 
 [[package]]
 name = "velora-protocol-imap"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "async-imap",
  "async-trait",
@@ -6939,7 +6941,7 @@ dependencies = [
 
 [[package]]
 name = "velora-protocol-jmap"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "async-trait",
  "reqwest",
@@ -6953,7 +6955,7 @@ dependencies = [
 
 [[package]]
 name = "velora-protocol-pop3"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "base64 0.23.1",
  "tokio",
@@ -6965,7 +6967,7 @@ dependencies = [
 
 [[package]]
 name = "velora-protocol-smtp"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "lettre",
  "tokio",
@@ -6977,7 +6979,7 @@ dependencies = [
 
 [[package]]
 name = "velora-provider-integrations"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "futures",
  "reqwest",
@@ -6990,7 +6992,7 @@ dependencies = [
 
 [[package]]
 name = "velora-security"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "pgp",
  "rand 0.8.8",
@@ -7001,7 +7003,7 @@ dependencies = [
 
 [[package]]
 name = "velora-settings"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "async-trait",
  "serde",
@@ -7012,7 +7014,7 @@ dependencies = [
 
 [[package]]
 name = "velora-storage"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "async-trait",
  "serde",
@@ -7028,7 +7030,7 @@ dependencies = [
 
 [[package]]
 name = "velora-sync-engine"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "rand 0.10.5",
  "sqlx",
@@ -7053,7 +7055,7 @@ dependencies = [
 
 [[package]]
 name = "velora-test-servers"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "base64 0.23.1",
  "rcgen",
@@ -7066,7 +7068,7 @@ dependencies = [
 
 [[package]]
 name = "velora-tests"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "serde_json",
 ]

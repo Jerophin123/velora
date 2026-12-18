@@ -103,7 +103,7 @@ function Profile({ person }: { person: PersonProfile }) {
                       <button
                         type="button"
                         onClick={() => void actions.showId(followUp.messageId)}
-                        className="-mx-2 flex w-[calc(100%+16px)] gap-3 rounded-control px-2 py-1.5 text-left hover:bg-hover"
+                        className="-mx-2 flex w-[calc(100%+16px)] gap-3 rounded-box px-2 py-1.5 text-left hover:bg-hover"
                       >
                         <span className="truncate">{followUp.subject || 'No subject'}</span>
                         <span

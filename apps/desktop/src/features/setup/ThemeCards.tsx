@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { THEMES } from '@/features/settings/options';
 import { useSettings, useUpdateSettings } from '@/features/settings/useSettings';
 
@@ -10,10 +10,11 @@ export function ThemeCards() {
   const name = useId();
   return (
     <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3">
-      {THEMES.map(({ value, label }) => (
+      {THEMES.map(({ value, label }, index) => (
         <label
           key={value}
-          className="group rounded-panel border border-line-strong p-1.5 pb-2.5 transition duration-150 hover:border-ink-faint has-checked:border-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+          style={{ '--i': index } as CSSProperties}
+          className="rise lift group rounded-panel border border-line-strong p-1.5 pb-2.5 transition duration-150 hover:border-ink-faint has-checked:border-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
         >
           <input
             type="radio"

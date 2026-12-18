@@ -126,7 +126,7 @@ export function RecipientField({ label, value, autoFocus, onChange }: RecipientF
           id={`${id}-list`}
           role="listbox"
           aria-label="Suggestions"
-          className="absolute top-full left-16 z-10 mt-1 w-[min(340px,calc(100%-64px))] rounded-control bg-raised p-1.5 shadow-float"
+          className="absolute top-full left-16 z-10 mt-1 w-[min(340px,calc(100%-64px))] rounded-box bg-raised p-1.5 shadow-float"
         >
           {suggestions.map((person, index) => (
             <li
@@ -137,7 +137,7 @@ export function RecipientField({ label, value, autoFocus, onChange }: RecipientF
               // Keeps the focus in the field, so that it does not take the typed text first.
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => add([person])}
-              className="rounded-[6px] px-2.5 py-1 hover:bg-hover aria-selected:bg-selected"
+              className="rounded-[10px] px-2.5 py-1 hover:bg-hover aria-selected:bg-selected"
             >
               <div className="truncate">{nameOf(person)}</div>
               {person.name && (

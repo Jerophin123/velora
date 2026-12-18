@@ -101,7 +101,7 @@ export function FollowUpsScreen() {
                 <button
                   type="button"
                   onClick={() => void actions.showId(followUp.messageId)}
-                  className="min-w-0 flex-1 truncate rounded-control text-left"
+                  className="min-w-0 flex-1 truncate rounded-box text-left"
                 >
                   {followUp.subject || 'No subject'}
                   <span className="text-ink-faint"> · {people(followUp.people)}</span>
@@ -146,7 +146,7 @@ function Entry({ followUp, followUps, actions }: EntryProps) {
       <button
         type="button"
         onClick={() => void actions.showId(followUp.messageId)}
-        className="min-w-[220px] flex-1 rounded-control text-left"
+        className="min-w-[220px] flex-1 rounded-box text-left"
       >
         <span className="flex items-baseline gap-2">
           <span className="truncate font-medium">{followUp.subject || 'No subject'}</span>

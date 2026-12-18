@@ -11,7 +11,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ChatTurn } from '@/types/generated/ChatTurn';
 import { DEFAULT_SETTINGS, fakeCore, message } from './fakeCore';
-import { openedSubject, resetStores, start } from './start';
+import { choose, openedSubject, resetStores, start } from './start';
 
 beforeEach(resetStores);
 
@@ -484,7 +484,7 @@ it('offers OpenRouter and Hugging Face, and tests them without any mail', async 
   await user.click(await screen.findByRole('button', { name: 'Test the connection' }));
   expect(await screen.findByText('small answered. It is ready to use.')).toBeVisible();
   expect(core.calls('assistant_ask')).toEqual([{ task: { type: 'check' } }]);
-  await user.selectOptions(screen.getByLabelText('Service'), 'Hugging Face');
+  await choose(user, screen.getByLabelText('Service'), 'Hugging Face');
   await waitFor(() =>
     expect(core.world.settings.assistantUrl).toBe('https://router.huggingface.co/v1'),
   );

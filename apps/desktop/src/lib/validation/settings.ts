@@ -76,4 +76,6 @@ export const appSettingsSchema = z.object({
   assistantModel: z.string(),
   assistantConsent: z.string(),
   assistantChatConsent: z.string(),
+  seenVersion: z.string(),
+  tourPending: z.boolean(),
 }) satisfies z.ZodType<AppSettings>;

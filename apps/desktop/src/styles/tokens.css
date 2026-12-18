@@ -4,60 +4,67 @@
 :root,
 .on-light {
   color-scheme: light;
-  /* The window behind the panels. Mirrored in apps/desktop-shell/src/lifecycle.rs. */
-  --desk: #e4e7e3;
-  --ivory: #f6f3ec;
-  --sheet: #fbfcfa;
+  /*
+   * One blue decides the palette: #0f6cbd, a deep mail blue. The neutrals are grey with a trace of
+   * it, so paper, lines and text all lean the same cool way.
+   */
+  /* The window behind the panels. Mirrored in apps/desktop-shell/src/lifecycle.rs and splash.css. */
+  --desk: #e5e9f0;
+  --ivory: #f4f6fa;
+  --sheet: #fbfcfe;
   --raised: #ffffff;
-  --ink: #1a1e1b;
-  --ink-soft: #4f5751;
-  --ink-faint: #687069;
-  --line: #1a1e1b17;
-  --line-strong: #1a1e1b2e;
-  --skeleton: #1a1e1b21;
-  --hover: #1a1e1b0c;
-  --selected: #dfe8e0;
-  --accent: #3b5e45;
+  --ink: #141a24;
+  --ink-soft: #4a5466;
+  --ink-faint: #636d80;
+  --line: #141a2417;
+  --line-strong: #141a242e;
+  --skeleton: #141a2421;
+  --hover: #141a240c;
+  --selected: #dfeaf8;
+  --accent: #0f6cbd;
   --accent-ink: #ffffff;
-  --accent-soft: #dfe8e0;
-  --danger: #a13a30;
+  --accent-soft: #e1ecf9;
+  --danger: #b3261e;
   /* Two series that also differ for people who do not see red or green. */
-  --chart-in: #1f6b3f;
+  --chart-in: #0f6cbd;
   --chart-out: #c9912f;
-  --shadow-panel: 0 1px 2px #1a1e1b0f, 0 0 0 1px #1a1e1b0a;
-  --shadow-float: 0 24px 56px -16px #1a1e1b47, 0 4px 12px #1a1e1b14, 0 0 0 1px #1a1e1b14;
+  --shadow-panel: 0 1px 2px #141a240f, 0 0 0 1px #141a240a;
+  --shadow-float: 0 24px 56px -16px #141a2447, 0 4px 12px #141a2414, 0 0 0 1px #141a2414;
 }
 
 :root[data-theme='dark'],
 .on-dark {
   color-scheme: dark;
-  --desk: #0d0f0e;
-  --ivory: #0f1110;
-  --sheet: #161917;
-  --raised: #272c28;
-  --ink: #eceeeb;
-  --ink-soft: #aeb5af;
-  --ink-faint: #8b938d;
-  --line: #eceeeb14;
-  --line-strong: #eceeeb2b;
-  --skeleton: #eceeeb24;
-  --hover: #eceeeb0d;
-  --selected: #263029;
-  --accent: #9db8a2;
-  --accent-ink: #111412;
-  --accent-soft: #263029;
-  --danger: #e59085;
-  --chart-in: #3a8a58;
+  --desk: #0f131a;
+  --ivory: #1a202a;
+  --sheet: #1f2632;
+  --raised: #2a3240;
+  --ink: #e8ecf2;
+  --ink-soft: #a9b3c2;
+  --ink-faint: #8a94a5;
+  --line: #e8ecf214;
+  --line-strong: #e8ecf22b;
+  --skeleton: #e8ecf224;
+  --hover: #e8ecf20d;
+  --selected: #243954;
+  --accent: #6cb0f3;
+  --accent-ink: #0a1320;
+  --accent-soft: #243954;
+  --danger: #f2948a;
+  --chart-in: #4c9be6;
   --chart-out: #c08f2e;
-  --shadow-panel: 0 0 0 1px #eceeeb0d;
-  --shadow-float: 0 24px 56px -12px #000000b3, 0 0 0 1px #eceeeb1f;
+  /* Panels sit lighter than the desk, with an edge and a light top, so their shape always reads. */
+  --shadow-panel: 0 0 0 1px #e8ecf21f, inset 0 1px 0 #e8ecf214, 0 12px 32px -14px #000000b3;
+  --shadow-float: 0 24px 56px -12px #000000b3, 0 0 0 1px #e8ecf21f;
 }
 
 @theme {
   --color-*: initial;
   --radius-*: initial;
-  --radius-control: 8px;
-  --radius-panel: 14px;
+  /* Controls are capsules; boxes of content and the panels around them are rounded rectangles. */
+  --radius-control: 999px;
+  --radius-box: 14px;
+  --radius-panel: 22px;
   --radius-full: 999px;
   --font-sans: 'Geist Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;

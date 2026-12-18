@@ -40,7 +40,7 @@ export function Dialog({ title, wide = false, onClose, children }: DialogProps) 
         if (event.target === event.currentTarget && pressedOutside.current) onClose();
       }}
       className={clsx(
-        'm-auto max-h-[calc(100vh-32px)] rounded-panel bg-raised text-ink shadow-float backdrop:bg-[#0d0f0e66]',
+        'dialog-in m-auto max-h-[calc(100vh-32px)] glass rounded-panel bg-raised text-ink shadow-float backdrop:bg-[#0b0e1366] backdrop:backdrop-blur-[3px]',
         wide ? 'w-[min(600px,calc(100vw-32px))]' : 'w-[min(440px,calc(100vw-32px))]',
       )}
     >

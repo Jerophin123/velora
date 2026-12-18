@@ -13,7 +13,7 @@ export function Banner({ icon: Icon, tone = 'neutral', children, actions }: Bann
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'note'}
-      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-control bg-hover px-3 py-2 text-small"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-box bg-hover px-3 py-2 text-small"
     >
       <Icon
         size={16}

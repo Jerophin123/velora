@@ -197,6 +197,20 @@ try {
     await page.getByRole("button", { name: "Enter VELORA" }).waitFor();
     await shot(page, "06-complete");
     await page.getByRole("button", { name: "Enter VELORA" }).click();
+    // Someone new is shown around first.
+    const tour = page.locator(".tour-card");
+    await tour.getByRole("heading", { name: "Welcome to VELORA" }).waitFor();
+    await sleep(500);
+    await shot(page, "06-tour-start");
+    await tour.getByRole("button", { name: "Start" }).click();
+    for (let stop = 1; ; stop += 1) {
+      await sleep(500);
+      await shot(page, `06-tour-${stop}`);
+      if (await tour.getByRole("button", { name: "Done" }).isVisible()) break;
+      await tour.getByRole("button", { name: "Next" }).click();
+    }
+    await tour.getByRole("button", { name: "Done" }).click();
+    await tour.waitFor({ state: "detached" });
     // Notifications have a test of their own. Here they would only cover the screen.
     await invoke(page, "settings_update", { patch: { notifyMail: "none" } });
     const recent = page.getByRole("region", { name: "Recent messages" });
@@ -474,9 +488,9 @@ try {
     const dialog = page.getByRole("dialog", { name: "New rule" });
     await dialog.getByLabel("Name").fill("Prizes");
     await dialog.getByLabel("Words").fill("mallory");
-    await dialog
-      .getByLabel("Action", { exact: true })
-      .selectOption({ label: "Star" });
+    await dialog.getByLabel("Action", { exact: true }).click();
+    await shot(page, "12-rule-choices");
+    await page.getByRole("menuitemcheckbox", { name: "Star" }).click();
     await dialog.getByRole("button", { name: "Test" }).click();
     await dialog.getByText(/would match/).waitFor();
     await shot(page, "12-rule");
@@ -713,11 +727,7 @@ try {
       await sleep(600);
       await shot(page, "27-styled-dark");
       await page
-        .getByRole("button", { name: "More", exact: true })
-        .last()
-        .click();
-      await page
-        .getByRole("menuitemcheckbox", { name: "Show original colours" })
+        .getByRole("button", { name: "Show this message light" })
         .click();
       await frame
         .getByRole("heading", { name: "Spring in the garden" })
@@ -1133,6 +1143,10 @@ try {
   await step(
     "closes cleanly and writes nothing private to the log",
     async () => {
+      // The next start is then the first after an update.
+      await invoke(first.page, "settings_update", {
+        patch: { seenVersion: "" },
+      });
       await first.close();
       assert.ok(
         !existsSync(join(profile, "velora.sqlite3-wal")),
@@ -1160,6 +1174,20 @@ try {
     async () => {
       const second = await launch(profile);
       current = second.page;
+      await second.page.getByRole("main", { name: "What is new" }).waitFor();
+      // Page by page, from the start to the button that goes on.
+      for (let page = 1; ; page += 1) {
+        await sleep(900);
+        await shot(second.page, `19-whats-new-${page}`);
+        const next = second.page.getByRole("button", {
+          name: page === 1 ? "See what is new" : "Next",
+        });
+        if (!(await next.isVisible())) break;
+        await next.click();
+      }
+      await second.page
+        .getByRole("button", { name: "Continue to VELORA" })
+        .click();
       await second.page.locator('html[data-theme="dark"]').waitFor();
       const { value } = await invoke(second.page, "settings_get");
       assert.equal(value.setupStep, "done");

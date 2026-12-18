@@ -36,7 +36,7 @@ export function LegalSection() {
                 <button
                   type="button"
                   onClick={() => setOpen(name)}
-                  className="-mx-2 flex w-[calc(100%+16px)] items-center gap-4 rounded-control px-2 py-3 text-left transition duration-150 hover:bg-hover"
+                  className="-mx-2 flex w-[calc(100%+16px)] items-center gap-4 rounded-box px-2 py-3 text-left transition duration-150 hover:bg-hover"
                 >
                   <span className="mr-auto">
                     <span className="block font-medium">{title}</span>
@@ -121,7 +121,7 @@ function Package({ one, texts }: PackageProps) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="-mx-2 flex w-[calc(100%+16px)] items-baseline gap-2 rounded-control px-2 py-2 text-left hover:bg-hover"
+        className="-mx-2 flex w-[calc(100%+16px)] items-baseline gap-2 rounded-box px-2 py-2 text-left hover:bg-hover"
       >
         <span className="font-medium wrap-anywhere">{one.name}</span>
         <span className="text-small text-ink-faint">{one.version}</span>
@@ -147,7 +147,7 @@ function Package({ one, texts }: PackageProps) {
           {one.texts.map((index) => (
             <pre
               key={index}
-              className="selectable max-h-72 overflow-y-auto rounded-control bg-hover p-3 font-mono whitespace-pre-wrap"
+              className="selectable max-h-72 overflow-y-auto rounded-box bg-hover p-3 font-mono whitespace-pre-wrap"
             >
               {texts[index]}
             </pre>

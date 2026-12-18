@@ -223,7 +223,7 @@ export function RuleDialog({ initial, onClose }: { initial: Rule; onClose: () =>
           <Switch labelledBy={stopId} checked={rule.stop} onChange={(stop) => change({ stop })} />
         </div>
 
-        <section aria-label="Test" className="rounded-control bg-hover p-3">
+        <section aria-label="Test" className="rounded-box bg-hover p-3">
           <div className="flex items-center gap-3">
             <p className="mr-auto text-small text-pretty text-ink-soft">
               {test.data

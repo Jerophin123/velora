@@ -9,7 +9,8 @@ use tokio::{
 };
 use url::Url;
 use velora_auth::{
-    CredentialStore, MemoryStore, OAuthClient, OAuthClients, OAuthError, OAuthFlow, Vault,
+    CredentialStore, MemoryStore, OAuthClient, OAuthClients, OAuthError, OAuthFlow, RedirectHost,
+    Vault,
 };
 use velora_domain::{
     Account, AccountConfig, AccountId, AuthMethod, Endpoint, OutgoingSignIn, Protocol, Provider,
@@ -25,6 +26,7 @@ fn client(server: &TestServer) -> OAuthClient {
         authorize_url: format!("https://localhost:{}/authorize?tenant=x", server.jmap),
         token_url: format!("https://localhost:{}/token", server.jmap),
         scopes: "mail offline_access".into(),
+        redirect_host: RedirectHost::Ip,
     }
 }
 
@@ -116,4 +118,35 @@ async fn reports_a_refusal() {
     let query = format!("error=access_denied&state={}", sent["state"]);
     let (result, _) = tokio::join!(flow.finish(&tls), visit(&sent["redirect_uri"], &query));
     assert!(matches!(result, Err(OAuthError::Cancelled)));
+}
+
+/// Microsoft only matches a registered `http://localhost`, and browsers may take either address.
+#[tokio::test]
+async fn answers_on_localhost_over_either_address() {
+    let server = TestServer::start().await;
+    let tls = Tls::with_extra_roots(vec![server.root()]).unwrap();
+    let local = OAuthClient { redirect_host: RedirectHost::Localhost, ..client(&server) };
+    for address in ["127.0.0.1", "::1"] {
+        let flow = OAuthFlow::start(&local, "").await.unwrap();
+        let sent = parameters(&flow);
+        let redirect = Url::parse(&sent["redirect_uri"]).unwrap();
+        assert_eq!(redirect.host_str(), Some("localhost"));
+        let port = redirect.port().unwrap();
+        let Ok(mut stream) = TcpStream::connect((address, port)).await else {
+            // No IPv6 on this computer.
+            assert_eq!(address, "::1");
+            continue;
+        };
+        let query = format!("error=access_denied&state={}", sent["state"]);
+        let browser = async {
+            stream
+                .write_all(format!("GET /?{query} HTTP/1.1\r\nHost: x\r\n\r\n").as_bytes())
+                .await
+                .unwrap();
+            let mut answer = String::new();
+            stream.read_to_string(&mut answer).await.unwrap();
+        };
+        let (result, ()) = tokio::join!(flow.finish(&tls), browser);
+        assert!(matches!(result, Err(OAuthError::Cancelled)), "over {address}");
+    }
 }

@@ -7,6 +7,7 @@
  * Needs `pnpm e2e:build` first. Times include what the DevTools protocol adds.
  */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
@@ -23,6 +24,46 @@ const profile = join(root, "profile");
 const median = (values) =>
   values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 const results = [];
+
+/**
+ * Memory and processor time of the application with all its webview processes, from Windows.
+ * Private bytes are what it alone uses; the working set also counts shared libraries.
+ */
+function usage(pid) {
+  if (process.platform !== "win32") return null;
+  const script = `
+    $all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, PrivatePageCount, WorkingSetSize, KernelModeTime, UserModeTime
+    $tree = @(${pid}); $grew = $true
+    while ($grew) { $grew = $false; foreach ($p in $all) { if ($tree -contains $p.ParentProcessId -and -not ($tree -contains $p.ProcessId)) { $tree += $p.ProcessId; $grew = $true } } }
+    $mine = $all | Where-Object { $tree -contains $_.ProcessId }
+    @{ count = @($mine).Count; private = ($mine | Measure-Object PrivatePageCount -Sum).Sum; working = ($mine | Measure-Object WorkingSetSize -Sum).Sum; cpu = (($mine | Measure-Object KernelModeTime -Sum).Sum + ($mine | Measure-Object UserModeTime -Sum).Sum) } | ConvertTo-Json -Compress`;
+  return JSON.parse(
+    execFileSync("powershell.exe", ["-NoProfile", "-Command", script], {
+      encoding: "utf8",
+    }),
+  );
+}
+
+/** Memory once the window has been used and left alone, and what it does while left alone. */
+async function measureRest(pid, where) {
+  await sleep(8000);
+  const before = usage(pid);
+  if (!before) return;
+  await sleep(10_000);
+  const after = usage(pid);
+  const mb = (bytes) => Math.round(bytes / 1024 / 1024);
+  results.push(
+    { what: `Private memory, ${where}`, median: mb(after.private), unit: "MB" },
+    { what: `Working set, ${where}`, median: mb(after.working), unit: "MB" },
+    {
+      what: `Processor while idle, ${where}`,
+      // Time is in units of 100 ns, over 10 s.
+      median: Math.round(((after.cpu - before.cpu) / 1e5 / 10_000) * 1000) / 10,
+      unit: "% of a core",
+    },
+    { what: `Processes, ${where}`, median: after.count, unit: "" },
+  );
+}
 const record = (what, values, unit, limit, lowerIsBetter = true) => {
   const middle = median(values);
   const worst = lowerIsBetter ? Math.max(...values) : Math.min(...values);
@@ -94,6 +135,11 @@ try {
   await invoke(first.page, "settings_update", {
     patch: { setupStep: "done", startScreen: "inbox", sidebarFolded: [] },
   });
+  // Starts are measured to the inbox, so not to what is new in this version or the tour.
+  const { value: status } = await invoke(first.page, "system_status", {});
+  await invoke(first.page, "settings_update", {
+    patch: { seenVersion: status.appVersion, tourPending: false },
+  });
   const synced = Date.now();
   for (;;) {
     const { value } = await invoke(first.page, "storage_report", {});
@@ -122,7 +168,7 @@ try {
   }
   ok = record("Start until the inbox is on screen", starts, "ms", 2000) && ok;
 
-  const { page, close } = await launch(profile);
+  const { page, close, pid } = await launch(profile);
   await measurable(page);
   const view = (name) =>
     untilPainted(
@@ -203,6 +249,16 @@ try {
     median: Math.round((slow / frames.times.length) * 1000) / 10,
     unit: "%",
   });
+  await measureRest(pid, "after use, in the inbox");
+  await page.keyboard.press("1");
+  await measureRest(pid, "on the Command Centre");
+  // Minimised, the webview is asked to give back what it can.
+  execFileSync("powershell.exe", [
+    "-NoProfile",
+    "-Command",
+    `Add-Type -Name W -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c);'; [void][N.W]::ShowWindow((Get-Process -Id ${pid}).MainWindowHandle, 6)`,
+  ]);
+  await measureRest(pid, "minimised");
   await close();
   console.table(results);
 } catch (error) {

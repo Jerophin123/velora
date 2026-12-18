@@ -1,0 +1,43 @@
+/*
+ * Translucency.
+ *
+ * Glass, everywhere: surfaces that float above the page (menus, dialogs, the command palette,
+ * tooltips, toasts) let what is behind them show through, blurred.
+ *
+ * Material, where the system has one: on Windows 11 the window is transparent over Mica, which
+ * lifecycle.rs turns on and public/theme.js announces with <html data-material>. The window
+ * background and the sidebar let a little of it through, as a tint: Windows leaves Mica out at times,
+ * for an inactive window or with transparency effects off, and more would show the windows behind.
+ */
+
+.glass {
+  background-color: color-mix(in srgb, var(--raised) 76%, transparent);
+  backdrop-filter: blur(22px) saturate(1.6);
+}
+
+.glass-ink {
+  background-color: color-mix(in srgb, var(--ink) 84%, transparent);
+  backdrop-filter: blur(16px) saturate(1.4);
+}
+
+:root[data-material],
+:root[data-material] body {
+  background: transparent;
+}
+
+:root[data-material] body {
+  background-color: color-mix(in srgb, var(--desk) 86%, transparent);
+}
+
+:root[data-material] .window-bar {
+  background: transparent;
+}
+
+:root[data-material] nav[aria-label='Main'] {
+  background-color: color-mix(in srgb, var(--sheet) 92%, transparent);
+}
+
+/* The setup lies on the material too, under its own light. */
+:root[data-material] .setup-canvas {
+  background-color: color-mix(in srgb, var(--ivory) 95%, transparent);
+}

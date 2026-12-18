@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Glyph } from '@/components/ui/Glyph';
 import { TextButton } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { Kbd } from '@/components/ui/Kbd';
@@ -106,6 +107,7 @@ export function ShortcutsSection() {
         disabled={Object.keys(shortcuts).length === 0}
         onClick={() => update({ shortcuts: {} })}
       >
+        <Glyph name="undo" />
         Reset all shortcuts
       </Button>
     </>

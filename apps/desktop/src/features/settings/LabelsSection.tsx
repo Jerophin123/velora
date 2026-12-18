@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Glyph } from '@/components/ui/Glyph';
 import { useState } from 'react';
 import { TextButton } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
@@ -41,6 +42,7 @@ export function LabelsSection() {
           onChange={(event) => setName(event.target.value)}
         />
         <Button type="submit" variant="primary" className="h-9" disabled={!name.trim()}>
+          <Glyph name="plus" />
           Create
         </Button>
       </form>

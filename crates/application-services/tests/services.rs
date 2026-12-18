@@ -11,7 +11,7 @@ use velora_application_services::{
     reading::Reading,
     workspace::{AttachmentPreview, CleanUp},
 };
-use velora_auth::{MemoryStore, OAuthClient, OAuthClients, Vault};
+use velora_auth::{MemoryStore, OAuthClient, OAuthClients, RedirectHost, Vault};
 use velora_domain::*;
 use velora_protocol_core::Tls;
 use velora_settings::{AppSettings, AssistantMode};
@@ -45,6 +45,7 @@ impl Fixture {
                 authorize_url: "https://localhost/authorize".into(),
                 token_url: format!("https://localhost:{}/token", server.jmap),
                 scopes: "mail".into(),
+                redirect_host: RedirectHost::Ip,
             },
         );
         let vault = Vault::new(Arc::new(MemoryStore::default()), tls.clone(), clients);

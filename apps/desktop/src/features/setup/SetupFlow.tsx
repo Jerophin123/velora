@@ -1,6 +1,8 @@
+import { systemStatusQuery } from '@/lib/api/systemStatus';
 import { useQuery } from '@tanstack/react-query';
 import { AlarmClock, Command, House } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { Glyph } from '@/components/ui/Glyph';
 import { Button } from '@/components/ui/Button';
 import { Kbd } from '@/components/ui/Kbd';
 import { Segmented } from '@/components/ui/Segmented';
@@ -17,6 +19,7 @@ import { accountsQuery } from '@/lib/api/mail';
 import type { AccountInfo } from '@/types/generated/AccountInfo';
 import type { SetupStep } from '@/types/generated/SetupStep';
 import { AppPreview } from './AppPreview';
+import { DoneBadge } from './DoneBadge';
 import { Frame } from './Frame';
 import { ThemeCards } from './ThemeCards';
 import { VerifyStep } from './VerifyStep';
@@ -27,9 +30,13 @@ export function SetupFlow({ step }: { step: SetupStep }) {
   const update = useUpdateSettings();
   const { data: accounts = [], isPending } = useQuery(accountsQuery);
   const [adding, setAdding] = useState(false);
+  const { data: status } = useQuery(systemStatusQuery);
   const go = (setupStep: SetupStep) => {
     setAdding(false);
-    update({ setupStep });
+    // Someone new has no use for the news of this version, but for a tour of it.
+    if (setupStep === 'done') {
+      update({ setupStep, tourPending: true, seenVersion: status?.appVersion ?? '' });
+    } else update({ setupStep });
   };
 
   if (step === 'welcome') {
@@ -71,9 +78,11 @@ export function SetupFlow({ step }: { step: SetupStep }) {
                 setAdding(true);
               }}
             >
+              <Glyph name="plus" />
               Add another account
             </Button>
             <Button variant="ghost" onClick={() => go('appearance')}>
+              <Glyph name="skip" />
               Skip
             </Button>
           </>
@@ -112,6 +121,7 @@ export function SetupFlow({ step }: { step: SetupStep }) {
 
 const Back = ({ onClick }: { onClick: () => void }) => (
   <Button variant="ghost" className="-ml-3" onClick={onClick}>
+    <Glyph name="back" />
     Back
   </Button>
 );
@@ -133,8 +143,12 @@ function AccountStep({ accounts, adding, onAdding, go }: AccountStepProps) {
           <>
             <Back onClick={() => go('welcome')} />
             <span className="ml-auto" />
-            <Button onClick={() => onAdding(true)}>Add another</Button>
+            <Button onClick={() => onAdding(true)}>
+              <Glyph name="plus" />
+              Add another
+            </Button>
             <Button variant="primary" autoFocus onClick={() => go('verify')}>
+              <Glyph name="forward" />
               Continue
             </Button>
           </>
@@ -158,6 +172,7 @@ function AccountStep({ accounts, adding, onAdding, go }: AccountStepProps) {
             <Back onClick={() => (accounts.length > 0 ? onAdding(false) : go('welcome'))} />
             {accounts.length === 0 && (
               <Button variant="ghost" onClick={() => go('appearance')}>
+                <Glyph name="skip" />
                 Do this later
               </Button>
             )}
@@ -190,6 +205,7 @@ const Footer = ({ onBack, onNext }: StepProps) => (
   <>
     <Back onClick={onBack} />
     <Button variant="primary" className="ml-auto" onClick={onNext}>
+      <Glyph name="forward" />
       Continue
     </Button>
   </>
@@ -352,17 +368,30 @@ function CompleteStep({ accounts, onBack, onConnect, onEnter }: CompleteStepProp
         <>
           <Back onClick={onBack} />
           <span className="ml-auto" />
-          {accounts.length === 0 && <Button onClick={onConnect}>Connect an account</Button>}
+          {accounts.length === 0 && (
+            <Button onClick={onConnect}>
+              <Glyph name="plus" />
+              Connect an account
+            </Button>
+          )}
           <Button variant="primary" autoFocus onClick={onEnter}>
+            <Glyph name="enter" />
             Enter VELORA
           </Button>
         </>
       }
     >
+      <div className="mb-7">
+        <DoneBadge />
+      </div>
       {accounts.length > 0 && <Accounts accounts={accounts} />}
       <ul className="mt-7 flex flex-col gap-4">
-        {tips.map(({ icon: Icon, title, text, key }) => (
-          <li key={title} className="flex items-start gap-3.5">
+        {tips.map(({ icon: Icon, title, text, key }, index) => (
+          <li
+            key={title}
+            className="rise flex items-start gap-3.5"
+            style={{ '--i': index, '--rise-after': '500ms' } as CSSProperties}
+          >
             <Icon size={18} strokeWidth={1.75} className="mt-px shrink-0 text-accent" aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block font-medium">{title}</span>

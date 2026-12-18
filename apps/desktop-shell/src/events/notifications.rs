@@ -21,8 +21,7 @@ pub(super) enum About {
     /// Something to look at in the window.
     Window,
     Messages,
-    // Notifications can be answered only on Windows.
-    Message(#[cfg_attr(not(windows), allow(dead_code))] Box<MessageSummary>),
+    Message(Box<MessageSummary>),
 }
 
 /// More messages than this at once become one notification.
@@ -84,12 +83,8 @@ fn show_about(app: &AppHandle, title: &str, body: &str, about: About, sound: boo
 }
 
 #[cfg(not(windows))]
-fn show_about(app: &AppHandle, title: &str, body: &str, _about: About, _sound: bool) {
-    use tauri_plugin_notification::NotificationExt;
-
-    if let Err(error) = app.notification().builder().title(title).body(body).show() {
-        tracing::warn!(%error, "could not show a notification");
-    }
+fn show_about(app: &AppHandle, title: &str, body: &str, about: About, sound: bool) {
+    super::plugin_notices::show(app, title, body, about, sound);
 }
 
 /// Windows shows notifications only for identifiers that an installer registered, so programs
@@ -103,6 +98,12 @@ fn app_id(app: &AppHandle) -> String {
     app.config().identifier.clone()
 }
 
+/// Follows what people do with notifications. Windows' own report to each of them instead.
+#[cfg(not(windows))]
+pub fn listen(app: &AppHandle) {
+    super::plugin_notices::listen(app);
+}
+
 /// Takes notifications away whose buttons stop working when VELORA ends.
 pub fn clear(app: &AppHandle) {
     #[cfg(windows)]
@@ -110,16 +111,17 @@ pub fn clear(app: &AppHandle) {
         tracing::warn!(%error, "could not clear the notifications");
     }
     #[cfg(not(windows))]
-    let _ = app;
+    super::plugin_notices::clear(app);
 }
 
 fn subject_of(message: &MessageSummary) -> &str {
     if message.subject.is_empty() { "(No subject)" } else { &message.subject }
 }
 
-/// Messages that arrive or come back are announced with the mail sound.
+/// Messages that arrive or come back are announced with the mail sound, each of them: Windows puts
+/// a silent notification straight into its notification centre, without showing it.
 fn show_messages(app: &AppHandle, messages: &[MessageSummary], title: &str) {
-    let mut sound = app.state::<AppState>().settings().notify_sound;
+    let sound = app.state::<AppState>().settings().notify_sound;
     if messages.len() > APART {
         let title = format!("{title}: {} messages", messages.len());
         return show_about(
@@ -130,11 +132,10 @@ fn show_messages(app: &AppHandle, messages: &[MessageSummary], title: &str) {
             sound,
         );
     }
-    // The newest comes last, so that it is on top. They ring once together.
+    // The newest comes last, so that it is on top.
     for message in messages.iter().rev() {
         let about = About::Message(Box::new(message.clone()));
         show_about(app, name_of(message), subject_of(message), about, sound);
-        sound = false;
     }
 }
 

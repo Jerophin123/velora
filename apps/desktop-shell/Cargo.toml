@@ -47,6 +47,11 @@ tokio.workspace = true
 tracing.workspace = true
 url.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+# The same versions as Tauri's webview uses, to reach the parts of WebView2 it does not offer.
+webview2-com = "0.39"
+windows = "0.62"
+
 [dev-dependencies]
 velora-domain = { workspace = true, features = ["ts"] }
 velora-settings = { workspace = true, features = ["ts"] }

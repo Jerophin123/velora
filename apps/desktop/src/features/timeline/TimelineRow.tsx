@@ -51,7 +51,7 @@ export function TimelineRow({ entry, accounts, withDay = false }: TimelineRowPro
         type="button"
         disabled={!open}
         onClick={open}
-        className="-mx-2 flex w-[calc(100%+16px)] items-baseline gap-3 rounded-control px-2 py-1.5 text-left enabled:hover:bg-hover"
+        className="-mx-2 flex w-[calc(100%+16px)] items-baseline gap-3 rounded-box px-2 py-1.5 text-left enabled:hover:bg-hover"
       >
         <time
           dateTime={at.toISOString()}

@@ -81,7 +81,7 @@ function PeopleList() {
                 <button
                   type="button"
                   onClick={() => openPerson(address.email)}
-                  className="min-w-0 flex-1 rounded-control text-left"
+                  className="min-w-0 flex-1 rounded-box text-left"
                 >
                   <span className="flex items-baseline gap-1.5">
                     <span className="truncate font-medium">{nameOf(address)}</span>

@@ -241,6 +241,10 @@ settings! {
     assistant_consent: String = String::new(),
     /// The same for the chat, which can look through more than the message on screen.
     assistant_chat_consent: String = String::new(),
+    /// The version whose news the person has seen. Empty before the first.
+    seen_version: String = String::new(),
+    /// The tour of VELORA waits for its first showing after the setup.
+    tour_pending: bool = false,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -286,6 +290,7 @@ impl SettingsPatch {
             &self.assistant_model,
             &self.assistant_consent,
             &self.assistant_chat_consent,
+            &self.seen_version,
         ];
         let long = lists.into_iter().flatten().any(|list| list.len() > 500)
             || texts.into_iter().flatten().any(|text| text.len() > 500)
@@ -431,6 +436,8 @@ mod tests {
             assistant_model: Some("m".into()),
             assistant_consent: Some("x".into()),
             assistant_chat_consent: Some("x".into()),
+            seen_version: Some("9.9.9".into()),
+            tour_pending: Some(true),
         };
         let (restored, ignored) = AppSettings::from_entries(patch.to_entries().unwrap());
         assert!(ignored.is_empty());

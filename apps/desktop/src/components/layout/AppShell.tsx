@@ -113,9 +113,15 @@ export function AppShell() {
       {!(screen === 'mail' && reading) && (
         <Sidebar focus={focus} onShowShortcuts={() => setOverlay('shortcuts')} />
       )}
-      <main className="flex min-w-0 flex-1 overflow-hidden rounded-panel bg-sheet shadow-panel">
+      <main
+        data-tour="content"
+        className="flex min-w-0 flex-1 overflow-hidden rounded-panel bg-sheet shadow-panel"
+      >
         <Suspense>
-          <Content />
+          {/* Keyed, so each screen settles in when it is opened. */}
+          <div key={screen} className="screen-enter flex min-w-0 flex-1">
+            <Content />
+          </div>
         </Suspense>
       </main>
       {chatting && (

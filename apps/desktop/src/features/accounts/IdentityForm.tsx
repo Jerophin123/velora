@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
+import { Glyph } from '@/components/ui/Glyph';
 import { Button } from '@/components/ui/Button';
 import { Switch } from '@/components/ui/Switch';
 import { TextArea, TextField } from '@/components/ui/TextField';
@@ -87,6 +88,7 @@ export function IdentityForm(props: IdentityFormProps) {
           </Button>
         )}
         <Button type="submit" variant="primary" disabled={busy || !identity.email}>
+          {props.action === 'Continue' && <Glyph name="forward" />}
           {props.action}
         </Button>
       </div>
