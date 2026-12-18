@@ -1,0 +1,56 @@
+name: Publish to AUR
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Submit VELORA 1.0.0 to AUR (leave off to verify only)
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: publish-aur
+  cancel-in-progress: false
+jobs:
+  submit:
+    if: github.ref == 'refs/heads/main'
+    environment: aur
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify the tested Arch package files
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o package.tar.gz https://github.com/Jerophin123/velora/releases/download/v1.0.0/velora-bin-1.0.0.tar.gz
+          echo 'ba70ea901152d156c4a69556eb30f761c93086803e3f39b878631b193bc95f8d  package.tar.gz' | sha256sum --check -
+          mkdir package
+          tar -xzf package.tar.gz -C package PKGBUILD .SRCINFO
+          git -C package init -b master
+          git -C package add -- PKGBUILD .SRCINFO
+          git -C package -c user.name='VELORA packaging' -c user.email='151863386+Jerophin123@users.noreply.github.com' commit -m 'Package VELORA 1.0.0 for Arch Linux'
+      - name: Verify the dedicated SSH key and prepare the first submission
+        shell: bash
+        env:
+          AUR_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          test -n "$AUR_KEY" || { echo 'Set AUR_SSH_PRIVATE_KEY in the aur environment.'; exit 1; }
+          eval "$(ssh-agent -s)"
+          trap 'ssh-agent -k >/dev/null' EXIT
+          printf '%s\n' "$AUR_KEY" | ssh-add -
+          unset AUR_KEY
+          ssh-add -L | cut -d ' ' -f1,2 | grep -Fx 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIylw1uyPrhbUZBhFfuQGjHIRKHVtHtUZGEW7aIEMPLi'
+          echo 'aur.archlinux.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEuBKrPzbawxA/k2g6NcyV5jmqwJ2s+zpgZGZ7tpLIcN' > "$RUNNER_TEMP/aur_hosts"
+          ssh-keygen -lf "$RUNNER_TEMP/aur_hosts" | grep -F 'SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4'
+          if [[ "$PUBLISH" != true ]]; then
+            git init --bare "$RUNNER_TEMP/test.git"
+            git -C package push "$RUNNER_TEMP/test.git" HEAD:refs/heads/master
+            echo 'Dry run passed. No connection to the AUR was made.'
+            exit 0
+          fi
+          export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/aur_hosts -o ConnectTimeout=20"
+          # First submission only. An existing repository must never be overwritten.
+          git -C package push ssh://aur@aur.archlinux.org/velora-bin.git HEAD:refs/heads/master

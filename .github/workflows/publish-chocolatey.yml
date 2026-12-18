@@ -1,0 +1,40 @@
+name: Publish to Chocolatey
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Submit VELORA 1.0.0 to Chocolatey (leave off to verify only)
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: publish-chocolatey
+  cancel-in-progress: false
+jobs:
+  submit:
+    if: github.ref == 'refs/heads/main'
+    environment: chocolatey
+    timeout-minutes: 10
+    runs-on: windows-2025
+    steps:
+      - name: Verify the tested Chocolatey package
+        shell: pwsh
+        run: |
+          $file = 'velora.1.0.0.nupkg'
+          Invoke-WebRequest "https://github.com/Jerophin123/velora/releases/download/v1.0.0/$file" -OutFile $file -MaximumRetryCount 3
+          if ((Get-FileHash $file).Hash -ne 'b4e5a261eb1380e17c78844fa22b9d245748d93445ae6ab9c2490957bc298dbe') {
+            throw 'The download differs from the tested Chocolatey package.'
+          }
+          $found = choco search velora --source . --exact --limit-output
+          if ($LASTEXITCODE -or $found -notcontains 'velora|1.0.0') { throw 'Package not found in the local source.' }
+          Write-Output 'Verified velora 1.0.0 in the local Chocolatey source.'
+      - name: Submit to the Chocolatey Community Repository
+        if: inputs.publish
+        shell: pwsh
+        env:
+          CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+        run: |
+          if (!$env:CHOCOLATEY_API_KEY) { throw 'Set CHOCOLATEY_API_KEY in the chocolatey environment.' }
+          choco push velora.1.0.0.nupkg --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY
